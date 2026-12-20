@@ -1,0 +1,263 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.vue';
+
+:root {
+    /* Extracted from C:\Projects\Laravel\finance-klg-limited (tailwind.config.js & klg-logo.png) */
+    --klg-blue-950: #010a1f;
+    --klg-blue-900: #050a30;   /* logo deep navy */
+    --klg-blue-800: #02143b;   /* secondary-700 */
+    --klg-blue-700: #031e57;   /* secondary-600 */
+    --klg-blue-600: #0537a8;   /* primary blue */
+    --klg-blue-500: #1c54d4;   /* secondary-300 */
+    --klg-blue-400: #5084fa;   /* secondary-200 */
+    --klg-blue-100: #7ca0f2;   /* secondary-100 */
+    --klg-blue-50:  #eef4ff;   /* secondary-50 */
+
+    --klg-gold-500: #f6c71f;   /* logo gold: primary CTAs, accents */
+    --klg-gold-600: #d4a017;   /* deeper gold: hover */
+    --klg-gold-700: #a67c00;   /* accessible gold on light admin UI */
+    --klg-gold-300: #fce077;   /* light gold: highlights, badges */
+    --klg-gold-100: #fef6d8;
+    --klg-gold-50:  #fffbeb;
+
+    --klg-obsidian: #030714;   /* dark public site canvas */
+    --klg-showroom: #071029;   /* elevated dark navy surface */
+    --klg-panel:    #0b1636;   /* dark card surface */
+
+    --klg-white:    #ffffff;
+    --klg-gray-100: #f5f7fa;   /* light admin background */
+    --klg-gray-700: #414143;   /* light admin text */
+
+    --color-primary:          var(--klg-blue-600);
+    --color-primary-dark:     var(--klg-blue-700);
+    --color-primary-contrast: var(--klg-white);
+    --color-accent:           var(--klg-gold-500);
+    --color-accent-hover:     var(--klg-gold-600);
+}
+
+@theme {
+    /* ── KLG Autos Brand Colours ─────────────────────────────────── */
+    --color-primary:          #0537a8;
+    --color-primary-dark:     #031e57;
+    --color-primary-contrast: #ffffff;
+    --color-accent:           #f6c71f;
+    --color-accent-hover:     #d4a017;
+
+    /* ── Dark Showroom Surfaces ──────────────────────────────────── */
+    --color-obsidian:         #030714;
+    --color-showroom:         #071029;
+    --color-panel:            #0b1636;
+
+    /* ── Navy / Blue Scale (from KLG sibling site) ───────────────── */
+    --color-navy-50:          #eef4ff;
+    --color-navy-100:         #d9e6ff;
+    --color-navy-200:         #7ca0f2;
+    --color-navy-300:         #5084fa;
+    --color-navy-400:         #1c54d4;
+    --color-navy-500:         #0537a8;
+    --color-navy-600:         #0334a3;
+    --color-navy-700:         #0a2970;
+    --color-navy-800:         #031e57;
+    --color-navy-900:         #050a30;
+    --color-navy-950:         #010a1f;
+
+    /* ── Gold Scale (from KLG logo #f6c71f) ──────────────────────── */
+    --color-gold-50:          #fffbeb;
+    --color-gold-100:         #fef6d8;
+    --color-gold-200:         #fde9a2;
+    --color-gold-300:         #fce077;
+    --color-gold-400:         #f8d247;
+    --color-gold-500:         #f6c71f;
+    --color-gold-600:         #d4a017;
+    --color-gold-700:         #a67c00;
+    --color-gold-800:         #7a5a00;
+    --color-gold-900:         #4d3900;
+
+    /* ── Neutral Surfaces (Admin light mode) ─────────────────────── */
+    --color-surface:          #f5f7fa;
+    --color-charcoal:         #414143;
+
+    /* ── Typography (matching KLG sibling site) ──────────────────── */
+    --font-sans:    'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display: 'Hanken Grotesk', 'Figtree', system-ui, sans-serif;
+
+    --font-size-2xs: 0.625rem;
+}
+
+@layer utilities {
+    .bg-primary { background-color: var(--klg-blue-600); }
+    .text-2xs   { font-size: var(--font-size-2xs); }
+    .font-display { font-family: var(--font-display); }
+    .rounded-pill { border-radius: 50rem; }
+
+    .text-gradient-gold {
+        background: linear-gradient(135deg, #ffffff 0%, #fce077 50%, #f6c71f 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .gold-glow {
+        box-shadow: 0 0 30px rgba(246, 199, 31, 0.25), 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .gold-glow-sm {
+        box-shadow: 0 0 18px rgba(246, 199, 31, 0.20);
+    }
+
+    .showroom-grid-bg {
+        background-image:
+            linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        background-size: 48px 48px;
+    }
+
+    .no-spinners::-webkit-outer-spin-button,
+    .no-spinners::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .no-spinners {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+}
+
+@layer components {
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white bg-navy-500 hover:bg-navy-400 disabled:bg-slate-600 disabled:cursor-wait font-semibold transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-navy-400 focus:ring-offset-2 focus:ring-offset-obsidian;
+    }
+    .btn-navy {
+        @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white bg-navy-800 hover:bg-navy-700 border border-white/10 disabled:bg-slate-600 disabled:cursor-wait font-semibold transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2 focus:ring-offset-obsidian;
+    }
+    .btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-navy-800 bg-white border border-navy-800 hover:bg-navy-50 font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2;
+    }
+    .public-dark .btn-secondary {
+        @apply text-white bg-white/5 border-white/20 hover:bg-white/10 hover:border-gold-500/60 focus:ring-gold-500 focus:ring-offset-obsidian;
+    }
+    .btn-gold {
+        @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-navy-950 bg-gold-500 hover:bg-gold-400 disabled:bg-slate-400 disabled:cursor-wait font-bold transition-all shadow-[0_0_24px_rgba(246,199,31,0.28)] hover:shadow-[0_0_32px_rgba(246,199,31,0.45)] focus:outline-none focus:ring-2 focus:ring-gold-400 focus:ring-offset-2 focus:ring-offset-obsidian;
+    }
+    .btn-outline-light {
+        @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white border border-white/25 bg-white/5 hover:bg-white/10 hover:border-gold-400/70 font-semibold transition-all backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2 focus:ring-offset-obsidian;
+    }
+    .btn-danger {
+        @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-white bg-red-600 hover:bg-red-700 disabled:bg-slate-400 disabled:cursor-wait font-semibold transition-colors;
+    }
+    .primary-btn {
+        @apply flex w-full items-center justify-center gap-2 rounded-xl bg-navy-500 px-4 py-2.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-navy-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-500 disabled:bg-slate-400 disabled:cursor-wait;
+    }
+    .text-link {
+        @apply font-semibold text-navy-500 hover:text-navy-400 underline-offset-4 hover:underline;
+    }
+    .public-dark .text-link {
+        @apply text-gold-400 hover:text-gold-300;
+    }
+    .title {
+        @apply my-6 text-center font-display text-3xl font-bold leading-9 text-navy-900;
+    }
+    .public-dark .title {
+        @apply text-white;
+    }
+    .title-little {
+        @apply my-6 text-center font-display text-xl font-bold leading-9 text-navy-900;
+    }
+    .error {
+        @apply text-xs text-red-500 mt-1;
+    }
+    .public-dark .error {
+        @apply text-rose-400;
+    }
+    .avatar {
+        @apply w-8 h-8 rounded-full overflow-hidden object-center object-cover;
+    }
+    .gold-divider {
+        @apply h-1 w-16 rounded-full bg-gradient-to-r from-gold-500 to-gold-300 shadow-[0_0_12px_rgba(246,199,31,0.5)];
+    }
+    .badge-gold {
+        @apply inline-flex items-center gap-1 rounded-full bg-gold-500 px-3 py-1 text-xs font-bold text-navy-950;
+    }
+    .badge-navy {
+        @apply inline-flex items-center gap-1 rounded-full bg-navy-800/90 border border-white/15 px-3 py-1 text-xs font-semibold text-white;
+    }
+    .card-dark {
+        @apply rounded-2xl bg-panel/85 border border-white/10 backdrop-blur-sm shadow-[0_12px_40px_rgba(0,0,0,0.35)];
+    }
+
+    /* Default (Light Admin) Form Controls */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="search"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="date"],
+    input[type="url"],
+    select,
+    textarea {
+        @apply block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-navy-900 shadow-2xs placeholder:text-slate-400 focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20 focus:outline-none sm:text-sm bg-white;
+    }
+    label {
+        @apply block text-sm font-medium leading-6 text-navy-900;
+    }
+
+    /* Dark Showroom Public Form Controls */
+    .public-dark input[type="text"],
+    .public-dark input[type="email"],
+    .public-dark input[type="password"],
+    .public-dark input[type="search"],
+    .public-dark input[type="tel"],
+    .public-dark input[type="number"],
+    .public-dark input[type="date"],
+    .public-dark input[type="url"],
+    .public-dark select,
+    .public-dark textarea {
+        @apply bg-obsidian/80 border-white/15 text-slate-100 placeholder:text-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/25;
+        color-scheme: dark;
+    }
+    .public-dark select option {
+        background-color: #071029;
+        color: #f8fafc;
+    }
+    .public-dark label {
+        @apply text-slate-200;
+    }
+}
+
+@layer base {
+    html, body {
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1.6;
+        color: var(--klg-gray-700);
+        background-color: var(--klg-obsidian);
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+        font-family: var(--font-display);
+    }
+}
+
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
+.scrollbar-hide {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
+}
