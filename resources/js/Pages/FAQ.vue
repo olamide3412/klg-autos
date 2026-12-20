@@ -38,11 +38,11 @@ const toggle = (id) => {
         subtitle="Clear answers on buying a car, showroom inspections, payment methods, documentation, and warranty."
     />
 
-    <section class="py-14 sm:py-20 bg-obsidian">
+    <section class="py-14 sm:py-20 pub-canvas">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <div v-for="(items, category) in grouped" :key="category" class="space-y-3">
-                <h2 class="font-display text-xl font-black text-white flex items-center gap-2.5">
-                    <span class="h-2.5 w-2.5 rounded-full bg-gold-500 shadow-[0_0_10px_rgba(246,199,31,0.7)]" />
+                <h2 class="font-display text-xl font-black pub-heading flex items-center gap-2.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-gold-500" />
                     <span>{{ category }}</span>
                 </h2>
                 <div class="space-y-3">
@@ -55,15 +55,15 @@ const toggle = (id) => {
                             type="button"
                             @click="toggle(faq.id)"
                             :aria-expanded="openId === faq.id"
-                            class="w-full flex items-center justify-between gap-4 px-6 py-4 text-left font-display font-bold text-white hover:bg-white/5 transition-colors"
+                            class="w-full flex items-center justify-between gap-4 px-6 py-4 text-left font-display font-bold pub-heading hover:opacity-85 transition-opacity"
                         >
                             <span>{{ faq.question }}</span>
                             <font-awesome-icon
                                 :icon="['fas', 'chevron-down']"
-                                :class="['text-xs text-gold-400 shrink-0 transition-transform duration-200', openId === faq.id ? 'rotate-180' : '']"
+                                :class="['text-xs pub-accent shrink-0 transition-transform duration-200', openId === faq.id ? 'rotate-180' : '']"
                             />
                         </button>
-                        <div v-if="openId === faq.id" class="px-6 pb-5 text-sm text-slate-300 leading-relaxed whitespace-pre-line border-t border-white/10 pt-3">
+                        <div v-if="openId === faq.id" class="px-6 pb-5 text-sm pub-body leading-relaxed whitespace-pre-line border-t pub-border pt-3">
                             {{ faq.answer }}
                         </div>
                     </div>

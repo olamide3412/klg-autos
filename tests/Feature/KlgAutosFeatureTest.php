@@ -422,4 +422,105 @@ class KlgAutosFeatureTest extends TestCase
 
         $this->assertSame(1, substr_count($response->getContent(), '"@type":"AutoDealer"'));
     }
+
+    public function test_staff_login_enforces_turnstile_and_active_status(): void
+    {
+        config([
+            'services.turnstile.site_key' => 'test-site-key',
+            'services.turnstile.secret_key' => 'test-secret-key',
+        ]);
+
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->component('Auth/Login')
+                ->where('turnstileSiteKey', 'test-site-key')
+            );
+
+        User::create([
+            'name' => 'Disabled Staff',
+            'username' => 'disabledstaff',
+            'email' => 'disabled@klgautos.com',
+            'password' => Hash::make('secret123'),
+            'role' => RoleEnums::Staff->value,
+            'status' => \App\Enums\StatusEnums::Disable->value,
+        ]);
+
+        User::create([
+            'name' => 'Active Admin',
+            'username' => 'activeadmin',
+            'email' => 'active@klgautos.com',
+            'password' => Hash::make('secret123'),
+            'role' => RoleEnums::Administrator->value,
+            'status' => \App\Enums\StatusEnums::Enable->value,
+        ]);
+
+        // Missing token
+        $this->post('/login', [
+            'login' => 'active@klgautos.com',
+            'password' => 'secret123',
+        ])->assertSessionHasErrors('cf_turnstile_response');
+
+        // Mock Turnstile API based on token value (Http::fake stacks stubs per test)
+        \Illuminate\Support\Facades\Http::fake([
+            'challenges.cloudflare.com/*' => fn ($request) => \Illuminate\Support\Facades\Http::response([
+                'success' => ($request['response'] ?? '') === 'good-token',
+            ]),
+        ]);
+
+        // Invalid token
+        $this->post('/login', [
+            'login' => 'active@klgautos.com',
+            'password' => 'secret123',
+            'cf_turnstile_response' => 'bad-token',
+        ])->assertSessionHasErrors('cf_turnstile_response');
+
+        // Valid token, disabled user
+        $this->post('/login', [
+            'login' => 'disabled@klgautos.com',
+            'password' => 'secret123',
+            'cf_turnstile_response' => 'good-token',
+        ])->assertSessionHasErrors('login');
+        $this->assertGuest();
+
+        // Valid token, active user
+        $this->post('/login', [
+            'login' => 'active@klgautos.com',
+            'password' => 'secret123',
+            'cf_turnstile_response' => 'good-token',
+        ])->assertRedirect('/dashboard');
+        $this->assertAuthenticated();
+    }
+
+    public function test_admin_can_switch_public_theme_mode_between_dark_and_light(): void
+    {
+        $admin = User::create([
+            'name' => 'Theme Admin',
+            'email' => 'themeadmin@klgautos.com',
+            'password' => Hash::make('secret123'),
+            'role' => RoleEnums::Administrator->value,
+        ]);
+
+        // Default is dark
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('data-public-theme="dark"', false)
+            ->assertInertia(fn ($page) => $page->where('site.public_theme', 'dark'));
+
+        // Invalid value is rejected
+        $this->actingAs($admin)
+            ->post('/admin/settings', ['general' => ['public_theme' => 'neon']])
+            ->assertSessionHasErrors('general.public_theme');
+
+        // Switch to light mode
+        $this->actingAs($admin)
+            ->post('/admin/settings', ['general' => ['public_theme' => 'light']])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('data-public-theme="light"', false)
+            ->assertInertia(fn ($page) => $page->where('site.public_theme', 'light'));
+    }
 }

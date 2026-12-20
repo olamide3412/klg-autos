@@ -1,11 +1,13 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import Layout from '@/Layouts/Layout.vue';
 import SeoHead from '@/Components/SeoHead.vue';
 import PageHeroBanner from '@/Components/Common/PageHeroBanner.vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 
 defineOptions({ layout: Layout });
+
+const isLight = computed(() => usePage().props.site?.public_theme === 'light');
 
 defineProps({
     testimonials: {
@@ -50,7 +52,7 @@ const submit = () => {
             subtitle="Read approved client experiences or share your own feedback with KLG Autos."
         />
 
-        <section class="py-14 sm:py-20 bg-obsidian">
+        <section class="py-14 sm:py-20 pub-canvas">
             <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
                 <!-- Approved Reviews Grid -->
                 <div v-if="testimonials.data && testimonials.data.length" class="space-y-8">
@@ -61,14 +63,14 @@ const submit = () => {
                             class="card-dark p-6 flex flex-col justify-between"
                         >
                             <div>
-                                <div class="flex items-center gap-1 text-gold-400 text-sm mb-3">
+                                <div class="flex items-center gap-1 text-gold-500 text-sm mb-3">
                                     <font-awesome-icon v-for="n in (item.rating || 5)" :key="n" :icon="['fas', 'star']" />
                                 </div>
-                                <p class="text-sm sm:text-base text-slate-200 leading-relaxed italic">&ldquo;{{ item.message }}&rdquo;</p>
+                                <p class="text-sm sm:text-base pub-body leading-relaxed italic">&ldquo;{{ item.message }}&rdquo;</p>
                             </div>
-                            <div class="mt-5 pt-4 border-t border-white/10">
-                                <p class="text-sm font-bold text-white">{{ item.name }}</p>
-                                <p v-if="item.occupation" class="text-xs text-slate-400">{{ item.occupation }}</p>
+                            <div class="mt-5 pt-4 border-t pub-border">
+                                <p class="text-sm font-bold pub-heading">{{ item.name }}</p>
+                                <p v-if="item.occupation" class="text-xs pub-muted">{{ item.occupation }}</p>
                             </div>
                         </article>
                     </div>
@@ -80,9 +82,9 @@ const submit = () => {
                                 :href="link.url"
                                 preserve-scroll
                                 v-html="link.label"
-                                :class="['px-3.5 py-2 rounded-lg text-sm font-semibold border', link.active ? 'bg-gold-500 text-navy-950 border-gold-500' : 'bg-panel text-slate-200 border-white/15 hover:border-gold-500/50']"
+                                :class="link.active ? 'pub-page-link-active' : 'pub-page-link'"
                             />
-                            <span v-else v-html="link.label" class="px-3.5 py-2 text-sm text-slate-500" />
+                            <span v-else v-html="link.label" class="pub-page-disabled" />
                         </template>
                     </div>
                 </div>
@@ -93,11 +95,17 @@ const submit = () => {
                         <input v-model="form.b_field" type="text" tabindex="-1" autocomplete="off" />
                     </div>
                     <div>
-                        <h2 class="font-display text-2xl sm:text-3xl font-black text-white">Share Your Experience</h2>
-                        <p class="text-sm text-slate-300 mt-1">Submitted reviews are checked and approved by our team before being published.</p>
+                        <h2 class="font-display text-2xl sm:text-3xl font-black pub-heading">Share Your Experience</h2>
+                        <p class="text-sm pub-body mt-1">Submitted reviews are checked and approved by our team before being published.</p>
                     </div>
 
-                    <div v-if="submitted" class="rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-4 py-3 text-sm text-emerald-300">
+                    <div
+                        v-if="submitted"
+                        :class="[
+                            'rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-4 py-3 text-sm',
+                            isLight ? 'text-emerald-800' : 'text-emerald-300',
+                        ]"
+                    >
                         Thank you! Your review has been submitted for approval.
                     </div>
 

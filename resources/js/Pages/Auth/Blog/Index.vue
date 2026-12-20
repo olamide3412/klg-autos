@@ -32,33 +32,81 @@ const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-NG', { day: 'nu
 <template>
     <AuthenticatedLayout>
         <Head title="Blog Management" />
+        <template #header>
+            <h1 class="font-display text-lg font-bold text-navy-900 truncate">Blog Posts</h1>
+        </template>
 
         <div class="mb-6 flex items-center justify-between flex-wrap gap-3">
             <div>
-                <h1 class="text-2xl font-bold text-gray-800">Blog Posts</h1>
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Blog Posts</h2>
                 <p class="text-sm text-gray-500 mt-0.5">Manage all KLG Autos articles, buying tips, and showroom news.</p>
             </div>
-            <Link :href="route('admin.blog.create')" class="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-semibold px-5 py-2.5 rounded-xl shadow transition-all duration-200 text-sm">
+            <Link :href="route('admin.blog.create')" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-semibold px-5 py-2.5 rounded-xl shadow transition-all duration-200 text-sm w-full sm:w-auto">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 New Post
             </Link>
         </div>
 
         <!-- Filters -->
-        <div class="bg-white rounded-xl p-4 mb-4 flex flex-wrap gap-3 items-center shadow-sm border border-gray-100">
-            <div class="relative flex-1 min-w-[200px]">
+        <div class="bg-white rounded-xl p-4 mb-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center shadow-sm border border-gray-100">
+            <div class="relative flex-1 min-w-0">
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <input v-model="search" @keyup.enter="doSearch" type="text" placeholder="Search posts..." class="w-full pl-9 pr-4 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700 focus:ring-2 focus:ring-primary/30 focus:outline-none" />
+                <input v-model="search" @keyup.enter="doSearch" type="text" placeholder="Search posts..." class="w-full !pl-9 pr-4 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700 focus:ring-2 focus:ring-primary/30 focus:outline-none" />
             </div>
-            <select v-model="statusFilter" @change="doSearch" class="px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700 focus:ring-2 focus:ring-primary/30 focus:outline-none">
+            <select v-model="statusFilter" @change="doSearch" class="w-full sm:!w-auto px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700 focus:ring-2 focus:ring-primary/30 focus:outline-none">
                 <option value="">All Status</option>
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
             </select>
         </div>
 
-        <!-- Table -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <!-- Custom Mobile Card View -->
+        <div class="md:hidden space-y-3 mb-4">
+            <div v-if="!posts?.data?.length" class="bg-white rounded-2xl border border-gray-100 p-10 text-center text-sm text-gray-400">
+                No posts found. <Link :href="route('admin.blog.create')" class="text-primary font-medium">Create one?</Link>
+            </div>
+            <div
+                v-for="post in posts?.data"
+                :key="`m-${post.id}`"
+                class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+            >
+                <div class="p-4 space-y-2.5">
+                    <div class="flex items-start gap-3">
+                        <div class="w-16 h-14 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-blue-100 shrink-0">
+                            <img v-if="post.cover_image" :src="post.cover_image" :alt="post.title" class="w-full h-full object-cover" />
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-gray-900 text-sm leading-snug line-clamp-2">{{ post.title }}</p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                <span :class="['px-2 py-0.5 rounded-full text-[10px] font-semibold', post.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700']">
+                                    {{ post.status === 'published' ? 'Published' : 'Draft' }}
+                                </span>
+                                <span v-if="post.category" class="text-[11px] text-gray-500 font-medium">{{ post.category }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-if="post.excerpt" class="text-xs text-gray-500 line-clamp-2">{{ post.excerpt }}</p>
+                    <p class="text-[11px] text-gray-400">Published: {{ formatDate(post.published_at) }}</p>
+                </div>
+                <div class="grid grid-cols-3 divide-x divide-gray-100 border-t border-gray-100 text-xs font-semibold">
+                    <Link :href="route('blog.show', post.slug)" target="_blank" class="flex items-center justify-center gap-1.5 py-2.5 text-gray-600 hover:bg-gray-50">
+                        <font-awesome-icon :icon="['fas', 'eye']" class="text-[11px]" />
+                        <span>View</span>
+                    </Link>
+                    <Link :href="route('admin.blog.edit', post.id)" class="flex items-center justify-center gap-1.5 py-2.5 text-blue-600 hover:bg-blue-50">
+                        <font-awesome-icon :icon="['fas', 'pen-to-square']" class="text-[11px]" />
+                        <span>Edit</span>
+                    </Link>
+                    <button type="button" @click="deletePost(post.id)" class="flex items-center justify-center gap-1.5 py-2.5 text-red-600 hover:bg-red-50">
+                        <font-awesome-icon :icon="['fas', 'trash']" class="text-[11px]" />
+                        <span>Delete</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table (Desktop) -->
+        <div class="hidden md:block bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead>
@@ -121,15 +169,16 @@ const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-NG', { day: 'nu
                     </tbody>
                 </table>
             </div>
+        </div>
 
-            <!-- Pagination -->
-            <div v-if="posts?.links?.length > 3" class="flex justify-end gap-2 p-4 border-t border-gray-100">
-                <template v-for="link in posts.links" :key="link.label">
-                    <Link v-if="link.url" :href="link.url"
-                        :class="['px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors', link.active ? 'bg-primary text-white border-primary' : 'bg-white text-gray-600 border-gray-200 hover:border-primary']"
-                        v-html="link.label" />
-                </template>
-            </div>
+        <!-- Pagination (Mobile & Desktop) -->
+        <div v-if="posts?.links?.length > 3" class="flex flex-wrap justify-center md:justify-end gap-1.5 mt-4">
+            <template v-for="link in posts.links" :key="link.label">
+                <Link v-if="link.url" :href="link.url"
+                    :class="['px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors', link.active ? 'bg-primary text-white border-primary' : 'bg-white text-gray-600 border-gray-200 hover:border-primary']"
+                    v-html="link.label" />
+                <span v-else class="px-3 py-1.5 rounded-lg text-xs text-gray-400" v-html="link.label" />
+            </template>
         </div>
     </AuthenticatedLayout>
 </template>

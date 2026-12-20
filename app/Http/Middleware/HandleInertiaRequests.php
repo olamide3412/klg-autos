@@ -79,6 +79,9 @@ class HandleInertiaRequests extends Middleware
                     'tagline' => (string) setting('general.tagline', 'Quality New & Used Cars Across Nigeria'),
                     'currency' => (string) setting('general.currency', 'NGN'),
                     'currency_symbol' => (string) setting('general.currency_symbol', '₦'),
+                    'public_theme' => in_array((string) setting('general.public_theme', 'dark'), ['dark', 'light'], true)
+                        ? (string) setting('general.public_theme', 'dark')
+                        : 'dark',
                     'logo_url' => $toUrl($rawLogo),
                     'logo_light_url' => $toUrl($rawLogoLight),
                     'favicon_url' => $toUrl($rawFavicon),

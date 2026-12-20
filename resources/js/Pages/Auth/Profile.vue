@@ -39,6 +39,9 @@ const updatePassword = () => {
 <template>
     <AuthenticatedLayout>
         <Head title="Admin Profile Settings" />
+        <template #header>
+            <h1 class="font-display text-lg font-bold text-navy-900 truncate">Profile Settings</h1>
+        </template>
 
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-800">Profile Settings</h1>

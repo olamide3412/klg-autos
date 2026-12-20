@@ -116,6 +116,13 @@ const onDrop = (targetIdx) => {
     dragIndex.value = null;
 };
 
+const moveImage = (idx, direction) => {
+    const target = idx + direction;
+    if (target < 0 || target >= form.images.length) return;
+    const [moved] = form.images.splice(idx, 1);
+    form.images.splice(target, 0, moved);
+};
+
 const handleModelUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -307,12 +314,12 @@ const submit = () => {
 
             <!-- Photos (drag to reorder + primary) -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2">
                     <div>
                         <h2 class="font-display font-bold text-navy-900">Photos</h2>
-                        <p class="text-xs text-slate-500">Auto-compressed to WebP. Drag photos to reorder; click Star to set primary.</p>
+                        <p class="text-xs text-slate-500">Auto-compressed to WebP. Reorder with drag or arrows; click Star to set primary.</p>
                     </div>
-                    <label class="btn-secondary text-xs py-2 px-3.5 cursor-pointer">
+                    <label class="btn-secondary text-xs py-2 px-3.5 cursor-pointer shrink-0">
                         <font-awesome-icon :icon="['fas', uploadingImages ? 'spinner' : 'cloud-arrow-up']" :class="{ 'animate-spin': uploadingImages }" />
                         <span>{{ uploadingImages ? 'Uploading...' : 'Upload Photos' }}</span>
                         <input type="file" multiple accept="image/*" class="hidden" @change="handleImageUpload" :disabled="uploadingImages" />
@@ -354,6 +361,28 @@ const submit = () => {
                                 <font-awesome-icon :icon="['fas', 'trash']" />
                             </button>
                         </div>
+                        <div v-if="form.images.length > 1" class="absolute bottom-1.5 left-1.5 flex gap-1">
+                            <button
+                                type="button"
+                                :disabled="idx === 0"
+                                @click="moveImage(idx, -1)"
+                                title="Move earlier"
+                                aria-label="Move photo left"
+                                class="h-6 w-6 rounded bg-navy-900/80 text-white hover:bg-navy-900 disabled:opacity-35 text-[10px] flex items-center justify-center"
+                            >
+                                <font-awesome-icon :icon="['fas', 'chevron-left']" />
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="idx === form.images.length - 1"
+                                @click="moveImage(idx, 1)"
+                                title="Move later"
+                                aria-label="Move photo right"
+                                class="h-6 w-6 rounded bg-navy-900/80 text-white hover:bg-navy-900 disabled:opacity-35 text-[10px] flex items-center justify-center"
+                            >
+                                <font-awesome-icon :icon="['fas', 'chevron-right']" />
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <p v-else class="text-sm text-slate-500 py-4 text-center border border-dashed border-slate-300 rounded-xl">
@@ -363,7 +392,19 @@ const submit = () => {
 
             <!-- Optional 3D Model (.glb) -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
-                <h2 class="font-display font-bold text-navy-900 border-b border-slate-100 pb-2">3D Model (Optional)</h2>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <h2 class="font-display font-bold text-navy-900">3D Model (Optional)</h2>
+                    <a
+                        href="/storage/guides/klg-autos-3d-model-guide.pdf"
+                        download="KLG-Autos-3D-Model-Guide.pdf"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-navy-200 bg-navy-50 hover:bg-navy-100 px-3 py-1.5 text-xs font-semibold text-navy-800 transition-colors"
+                    >
+                        <font-awesome-icon :icon="['fas', 'file-pdf']" class="text-red-600" />
+                        <span>How to make .glb from photos (PDF)</span>
+                    </a>
+                </div>
                 <p class="text-xs text-slate-500">Upload a compressed <code>.glb</code> file (max 10 MB) or enter a path such as <code>/models/sample-car.glb</code>. Leave blank to show the photo gallery only.</p>
                 <div class="flex flex-col sm:flex-row gap-3">
                     <input v-model="form.model_3d_path" type="text" placeholder="/storage/models/...glb or /models/sample-car.glb" />
@@ -375,9 +416,9 @@ const submit = () => {
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-3">
-                <Link href="/admin/cars" class="btn-secondary">Cancel</Link>
-                <button type="submit" :disabled="form.processing" class="btn-gold px-8">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
+                <Link href="/admin/cars" class="btn-secondary w-full sm:w-auto">Cancel</Link>
+                <button type="submit" :disabled="form.processing" class="btn-gold px-8 w-full sm:w-auto">
                     <font-awesome-icon v-if="form.processing" :icon="['fas', 'spinner']" class="animate-spin" />
                     <span>{{ isEdit ? 'Save Changes' : 'Create Vehicle' }}</span>
                 </button>

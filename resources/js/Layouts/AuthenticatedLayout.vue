@@ -9,28 +9,42 @@ const user = computed(() => page.props.auth?.user || null);
 const isAdmin = computed(() => user.value?.is_admin ?? false);
 const currentUrl = computed(() => page.url);
 
-const isSidebarOpen = ref(false);
-const isMobile = ref(false);
+const isMobile = ref(typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
+const isSidebarOpen = ref(typeof window !== 'undefined' ? window.innerWidth >= 1024 : false);
 
 const checkScreenSize = () => {
     if (typeof window !== 'undefined') {
         const mobile = window.innerWidth < 1024;
-        isMobile.value = mobile;
-        isSidebarOpen.value = !mobile;
+        if (mobile !== isMobile.value) {
+            isMobile.value = mobile;
+            isSidebarOpen.value = !mobile;
+        }
     }
 };
 
+const handleKeydown = (e) => {
+    if (e.key === 'Escape' && isMobile.value && isSidebarOpen.value) {
+        isSidebarOpen.value = false;
+    }
+};
+
+let offNavigate = null;
+
 onMounted(() => {
-    checkScreenSize();
+    const mobile = window.innerWidth < 1024;
+    isMobile.value = mobile;
+    isSidebarOpen.value = !mobile;
     window.addEventListener('resize', checkScreenSize);
+    window.addEventListener('keydown', handleKeydown);
+    offNavigate = router.on('navigate', () => {
+        if (isMobile.value) isSidebarOpen.value = false;
+    });
 });
 
 onUnmounted(() => {
     window.removeEventListener('resize', checkScreenSize);
-});
-
-router.on('navigate', () => {
-    if (isMobile.value) isSidebarOpen.value = false;
+    window.removeEventListener('keydown', handleKeydown);
+    if (offNavigate) offNavigate();
 });
 
 const navItems = computed(() => {
@@ -57,10 +71,17 @@ const isActive = (href) => {
     if (href === '/admin/cars') return currentUrl.value === '/admin/cars' || (currentUrl.value.startsWith('/admin/cars/') && !currentUrl.value.startsWith('/admin/cars/import'));
     return currentUrl.value.startsWith(href);
 };
+
+const mobileBottomItems = [
+    { label: 'Home', href: '/dashboard', icon: 'gauge-high' },
+    { label: 'Cars', href: '/admin/cars', icon: 'car' },
+    { label: 'Requests', href: '/admin/requests', icon: 'inbox' },
+    { label: 'Analytics', href: '/admin/analytics', icon: 'chart-column' },
+];
 </script>
 
 <template>
-    <div class="flex h-screen bg-surface text-charcoal font-sans overflow-hidden">
+    <div class="flex h-dvh bg-surface text-charcoal font-sans overflow-hidden">
         <FlashMessages />
 
         <!-- Mobile Backdrop -->
@@ -162,29 +183,64 @@ const isActive = (href) => {
         <!-- Main content -->
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
             <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
                     <button
                         type="button"
                         @click="isSidebarOpen = !isSidebarOpen"
-                        class="lg:hidden p-2 rounded-lg text-navy-900 hover:bg-slate-100"
+                        class="lg:hidden p-2 rounded-lg text-navy-900 hover:bg-slate-100 shrink-0"
                         aria-label="Open menu"
                     >
                         <font-awesome-icon :icon="['fas', 'bars']" />
                     </button>
-                    <slot name="header">
-                        <h1 class="font-display text-lg font-bold text-navy-900 truncate">Admin Portal</h1>
-                    </slot>
+                    <div class="min-w-0 truncate flex-1">
+                        <slot name="header">
+                            <h1 class="font-display text-lg font-bold text-navy-900 truncate">Admin Portal</h1>
+                        </slot>
+                    </div>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 shrink-0">
                     <span class="hidden sm:inline-flex items-center rounded-full bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 capitalize">
                         {{ user?.role || 'staff' }}
                     </span>
                 </div>
             </header>
 
-            <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">
                 <slot />
             </main>
         </div>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <nav
+            aria-label="Admin mobile navigation"
+            class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-navy-900 border-t border-white/10 pb-[env(safe-area-inset-bottom)] shadow-2xl"
+        >
+            <div class="grid grid-cols-5 h-16">
+                <Link
+                    v-for="item in mobileBottomItems"
+                    :key="item.href"
+                    :href="item.href"
+                    :class="[
+                        'flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors',
+                        isActive(item.href) ? 'text-gold-400' : 'text-slate-300 hover:text-white',
+                    ]"
+                >
+                    <font-awesome-icon :icon="['fas', item.icon]" class="text-base" />
+                    <span class="truncate">{{ item.label }}</span>
+                </Link>
+                <button
+                    type="button"
+                    @click="isSidebarOpen = !isSidebarOpen"
+                    :class="[
+                        'flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors',
+                        isSidebarOpen && isMobile ? 'text-gold-400' : 'text-slate-300 hover:text-white',
+                    ]"
+                    aria-label="Toggle navigation menu"
+                >
+                    <font-awesome-icon :icon="['fas', 'bars']" class="text-base" />
+                    <span>Menu</span>
+                </button>
+            </div>
+        </nav>
     </div>
 </template>

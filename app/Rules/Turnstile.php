@@ -17,35 +17,51 @@ class Turnstile implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-       try {
+        if (! is_string($value) || trim($value) === '') {
+            $this->errorMessage = 'Please complete the CAPTCHA verification.';
+            $fail($this->errorMessage);
+
+            return;
+        }
+
+        $secret = config('services.turnstile.secret_key');
+        if (! filled($secret)) {
+            $this->errorMessage = 'CAPTCHA verification is not configured.';
+            Log::error('Turnstile secret key is missing.');
+            $fail($this->errorMessage);
+
+            return;
+        }
+
+        try {
             $response = Http::asForm()->timeout(10)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                'secret' => config('services.turnstile.secret_key'),
+                'secret' => $secret,
                 'response' => $value,
                 'remoteip' => request()->ip(),
             ]);
 
             $data = $response->json();
 
-            if (!$response->successful() || !isset($data['success'])) {
+            if (! $response->successful() || ! isset($data['success'])) {
                 $this->errorMessage = 'CAPTCHA verification service unavailable.';
                 Log::error('Turnstile API error: ' . $response->body());
                 $fail($this->errorMessage);
+
+                return;
             }
 
-            if (!$data['success']) {
+            if (! $data['success']) {
                 $this->errorMessage = 'CAPTCHA verification failed. Please try again.';
                 Log::warning('Turnstile verification failed', [
                     'errors' => $data['error-codes'] ?? [],
-                    'ip' => request()->ip()
+                    'ip' => request()->ip(),
                 ]);
-               $fail($this->errorMessage);
+                $fail($this->errorMessage);
             }
-
-
         } catch (\Exception $e) {
             Log::error('Turnstile validation exception: ' . $e->getMessage());
             $this->errorMessage = 'CAPTCHA verification service temporarily unavailable.';
-           $fail('Cloudflare Turnstile verification failed.');
+            $fail('Cloudflare Turnstile verification failed.');
         }
     }
 

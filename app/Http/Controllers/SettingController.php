@@ -26,6 +26,9 @@ class SettingController extends Controller
                     'website_url' => (string) setting('general.website_url', 'https://klgautos.com'),
                     'currency' => (string) setting('general.currency', 'NGN'),
                     'currency_symbol' => (string) setting('general.currency_symbol', '₦'),
+                    'public_theme' => in_array((string) setting('general.public_theme', 'dark'), ['dark', 'light'], true)
+                        ? (string) setting('general.public_theme', 'dark')
+                        : 'dark',
                     'logo_url' => (string) setting('general.logo_url', ''),
                     'logo_light_url' => (string) setting('general.logo_light_url', ''),
                     'favicon_url' => (string) setting('general.favicon_url', ''),
@@ -89,6 +92,7 @@ class SettingController extends Controller
             'general.website_url' => 'nullable|url|max:255',
             'general.currency' => 'nullable|string|max:10',
             'general.currency_symbol' => 'nullable|string|max:10',
+            'general.public_theme' => 'nullable|in:dark,light',
             'general.logo_url' => 'nullable|string|max:500',
             'general.logo_light_url' => 'nullable|string|max:500',
             'general.favicon_url' => 'nullable|string|max:500',
@@ -148,6 +152,9 @@ class SettingController extends Controller
                 }
                 if ($group === 'general' && $field === 'currency_symbol' && $clean === '') {
                     $clean = '₦';
+                }
+                if ($group === 'general' && $field === 'public_theme' && ! in_array($clean, ['dark', 'light'], true)) {
+                    $clean = 'dark';
                 }
                 Setting::set("{$group}.{$field}", $clean, $group);
             }

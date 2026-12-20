@@ -16,6 +16,7 @@ const props = defineProps({
 });
 
 const page = usePage();
+const isLight = computed(() => page.props.site?.public_theme === 'light');
 const requestReference = computed(() => page.props.flash?.request_reference || '');
 const whatsappLink = computed(() => page.props.flash?.whatsapp_link || '');
 
@@ -70,16 +71,16 @@ const submit = () => {
         subtitle="Tell us the exact make, model, condition, and budget you want. Our sales team will respond promptly."
     />
 
-    <section class="py-12 sm:py-16 bg-obsidian">
+    <section class="py-12 sm:py-16 pub-canvas">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <!-- Success Screen -->
             <div v-if="requestReference" class="card-dark border-emerald-500/40 p-8 sm:p-10 text-center">
-                <span class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-3xl mb-4">
+                <span class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-500 text-3xl mb-4">
                     <font-awesome-icon :icon="['fas', 'circle-check']" />
                 </span>
-                <h2 class="font-display text-2xl sm:text-3xl font-black text-white">Request Received!</h2>
-                <p class="mt-2 text-slate-300">
-                    Your reference number is <strong class="text-gold-400">{{ requestReference }}</strong>.
+                <h2 class="font-display text-2xl sm:text-3xl font-black pub-heading">Request Received!</h2>
+                <p class="mt-2 pub-body">
+                    Your reference number is <strong class="pub-price">{{ requestReference }}</strong>.
                     Our sales team has been notified and will reach out to you shortly.
                 </p>
                 <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -93,7 +94,13 @@ const submit = () => {
 
             <!-- Request Form -->
             <div v-else class="card-dark p-6 sm:p-8">
-                <div v-if="selectedCar" class="mb-6 flex items-center gap-4 rounded-xl bg-navy-900/80 border border-gold-500/30 p-4">
+                <div
+                    v-if="selectedCar"
+                    :class="[
+                        'mb-6 flex items-center gap-4 rounded-xl border p-4',
+                        isLight ? 'bg-navy-50 border-gold-500/40' : 'bg-navy-900/80 border-gold-500/30',
+                    ]"
+                >
                     <img
                         v-if="selectedCar.primary_image_url"
                         :src="selectedCar.primary_image_url"
@@ -101,9 +108,9 @@ const submit = () => {
                         class="h-16 w-24 rounded-lg object-cover shrink-0"
                     />
                     <div class="min-w-0">
-                        <p class="text-xs font-bold uppercase tracking-wider text-gold-400">Requesting Listed Vehicle</p>
-                        <p class="font-display font-bold text-white truncate">{{ selectedCar.title }}</p>
-                        <p class="text-sm font-extrabold text-gold-400">{{ formatNGN(selectedCar.price) }}</p>
+                        <p class="text-xs font-bold uppercase tracking-wider pub-accent">Requesting Listed Vehicle</p>
+                        <p class="font-display font-bold pub-heading truncate">{{ selectedCar.title }}</p>
+                        <p class="text-sm font-extrabold pub-price">{{ formatNGN(selectedCar.price) }}</p>
                     </div>
                 </div>
 
@@ -115,15 +122,15 @@ const submit = () => {
                     </div>
 
                     <div>
-                        <h2 class="font-display text-lg font-bold text-white border-b border-white/10 pb-2 mb-4">Your Contact Details</h2>
+                        <h2 class="font-display text-lg font-bold pub-heading border-b pub-border pb-2 mb-4">Your Contact Details</h2>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="sm:col-span-2">
-                                <label class="mb-1">Full Name <span class="text-gold-400">*</span></label>
+                                <label class="mb-1">Full Name <span class="pub-accent">*</span></label>
                                 <input v-model="form.name" type="text" required placeholder="e.g. Chinedu Okafor" />
                                 <p v-if="form.errors.name" class="error">{{ form.errors.name }}</p>
                             </div>
                             <div>
-                                <label class="mb-1">Phone / WhatsApp <span class="text-gold-400">*</span></label>
+                                <label class="mb-1">Phone / WhatsApp <span class="pub-accent">*</span></label>
                                 <input v-model="form.phone" type="tel" required placeholder="+234 800 000 0000" />
                                 <p v-if="form.errors.phone" class="error">{{ form.errors.phone }}</p>
                             </div>
@@ -136,10 +143,10 @@ const submit = () => {
                     </div>
 
                     <div>
-                        <h2 class="font-display text-lg font-bold text-white border-b border-white/10 pb-2 mb-4">Vehicle Preferences</h2>
+                        <h2 class="font-display text-lg font-bold pub-heading border-b pub-border pb-2 mb-4">Vehicle Preferences</h2>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="mb-1">Make <span class="text-gold-400">*</span></label>
+                                <label class="mb-1">Make <span class="pub-accent">*</span></label>
                                 <input v-model="form.make" type="text" list="make-options" required placeholder="e.g. Toyota" />
                                 <datalist id="make-options">
                                     <option v-for="m in makes" :key="m.id" :value="m.name" />
@@ -147,7 +154,7 @@ const submit = () => {
                                 <p v-if="form.errors.make" class="error">{{ form.errors.make }}</p>
                             </div>
                             <div>
-                                <label class="mb-1">Model <span class="text-gold-400">*</span></label>
+                                <label class="mb-1">Model <span class="pub-accent">*</span></label>
                                 <input v-model="form.model" type="text" list="model-options" required placeholder="e.g. Camry" />
                                 <datalist id="model-options">
                                     <option v-for="m in suggestedModels" :key="m.id" :value="m.name" />
@@ -155,7 +162,7 @@ const submit = () => {
                                 <p v-if="form.errors.model" class="error">{{ form.errors.model }}</p>
                             </div>
                             <div>
-                                <label class="mb-1">Condition <span class="text-gold-400">*</span></label>
+                                <label class="mb-1">Condition <span class="pub-accent">*</span></label>
                                 <select v-model="form.condition" required>
                                     <option value="any">Any Condition</option>
                                     <option value="new">Brand New</option>
@@ -206,7 +213,7 @@ const submit = () => {
                                 </select>
                             </div>
                             <div class="sm:col-span-2">
-                                <label class="mb-1">Timeline <span class="text-gold-400">*</span></label>
+                                <label class="mb-1">Timeline <span class="pub-accent">*</span></label>
                                 <select v-model="form.timeline" required>
                                     <option value="asap">ASAP</option>
                                     <option value="within_1_month">Within 1 Month</option>

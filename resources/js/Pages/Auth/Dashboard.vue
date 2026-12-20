@@ -41,19 +41,19 @@ const cards = (s) => [
             </div>
 
             <!-- Stats -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <Link
                     v-for="c in cards(stats)"
                     :key="c.label"
                     :href="c.href"
-                    class="bg-white rounded-2xl border border-slate-200 p-5 flex items-center justify-between hover:border-navy-400 hover:shadow-sm transition-all"
+                    class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex items-start sm:items-center justify-between gap-2 hover:border-navy-400 hover:shadow-sm transition-all"
                 >
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ c.label }}</p>
-                        <p class="mt-1 font-display text-3xl font-black text-navy-900">{{ c.value }}</p>
-                        <p class="text-xs text-slate-500 mt-0.5">{{ c.sub }}</p>
+                    <div class="min-w-0">
+                        <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 leading-tight">{{ c.label }}</p>
+                        <p class="mt-1 font-display text-2xl sm:text-3xl font-black text-navy-900">{{ c.value }}</p>
+                        <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">{{ c.sub }}</p>
                     </div>
-                    <span :class="['inline-flex h-12 w-12 items-center justify-center rounded-xl text-lg shrink-0', c.accent]">
+                    <span :class="['inline-flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-xl text-sm sm:text-lg shrink-0', c.accent]">
                         <font-awesome-icon :icon="['fas', c.icon]" />
                     </span>
                 </Link>
@@ -67,7 +67,7 @@ const cards = (s) => [
                         <Link href="/admin/requests" class="text-xs font-semibold text-navy-500 hover:underline">View all &rarr;</Link>
                     </div>
                     <div v-if="recentRequests.length" class="divide-y divide-slate-100">
-                        <div v-for="req in recentRequests" :key="req.id" class="px-5 py-3.5 flex items-center justify-between gap-4 text-sm">
+                        <div v-for="req in recentRequests" :key="req.id" class="px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 text-sm">
                             <div class="min-w-0">
                                 <p class="font-bold text-navy-900 truncate">{{ req.name }} &mdash; {{ req.make }} {{ req.model }}</p>
                                 <p class="text-xs text-slate-500">{{ req.reference }} &bull; {{ req.phone }}</p>
@@ -91,7 +91,7 @@ const cards = (s) => [
                             v-for="car in recentCars"
                             :key="car.id"
                             :href="`/admin/cars/${car.id}/edit`"
-                            class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
+                            class="px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 hover:bg-slate-50 transition-colors"
                         >
                             <div class="flex items-center gap-3 min-w-0">
                                 <img

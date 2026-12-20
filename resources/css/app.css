@@ -117,6 +117,21 @@
         background-size: 48px 48px;
     }
 
+    /* ── Public Theme Semantic Utilities ─────────────────────────── */
+    .pub-canvas       { background-color: var(--pub-canvas); }
+    .pub-band         { background-color: var(--pub-band); }
+    .pub-card-bg      { background-color: var(--pub-card); }
+    .pub-card-solid   { background-color: var(--pub-card-solid); }
+    .pub-border       { border-color: var(--pub-border); }
+    .pub-border-strong { border-color: var(--pub-border-strong); }
+    .pub-heading      { color: var(--pub-heading); }
+    .pub-body         { color: var(--pub-body); }
+    .pub-muted        { color: var(--pub-muted); }
+    .pub-accent       { color: var(--pub-accent); }
+    .pub-price        { color: var(--pub-price); }
+    .pub-subtle       { background-color: var(--pub-subtle); }
+    .pub-icon-box     { background-color: var(--pub-icon-bg); border: 1px solid var(--pub-icon-border); color: var(--pub-icon-text); }
+
     .no-spinners::-webkit-outer-spin-button,
     .no-spinners::-webkit-inner-spin-button {
         -webkit-appearance: none;
@@ -129,11 +144,94 @@
 }
 
 @layer components {
+    /* ── Public Theme Token Scopes ───────────────────────────────── */
+    .public-dark {
+        --pub-canvas:        #030714;
+        --pub-band:          #071029;
+        --pub-card:          rgba(11, 22, 54, 0.85);
+        --pub-card-solid:    #0b1636;
+        --pub-card-hover:    #0e1c45;
+        --pub-border:        rgba(255, 255, 255, 0.10);
+        --pub-border-strong: rgba(255, 255, 255, 0.16);
+        --pub-heading:       #ffffff;
+        --pub-body:          #cbd5e1;
+        --pub-muted:         #94a3b8;
+        --pub-accent:        #f8d247;
+        --pub-price:         #f8d247;
+        --pub-subtle:        rgba(255, 255, 255, 0.05);
+        --pub-subtle-hover:  rgba(255, 255, 255, 0.10);
+        --pub-icon-bg:       rgba(246, 199, 31, 0.15);
+        --pub-icon-border:   rgba(246, 199, 31, 0.30);
+        --pub-icon-text:     #f8d247;
+        --pub-shadow:        0 12px 40px rgba(0, 0, 0, 0.35);
+        --pub-grid-line:     rgba(255, 255, 255, 0.035);
+    }
+
+    .public-light {
+        --pub-canvas:        #f6f8fc;
+        --pub-band:          #edf2fa;
+        --pub-card:          #ffffff;
+        --pub-card-solid:    #ffffff;
+        --pub-card-hover:    #f8fbff;
+        --pub-border:        #dce4f2;
+        --pub-border-strong: #c4d2e8;
+        --pub-heading:       #050a30;
+        --pub-body:          #334155;
+        --pub-muted:         #64748b;
+        --pub-accent:        #9a6e00;
+        --pub-price:         #050a30;
+        --pub-subtle:        #f1f5fb;
+        --pub-subtle-hover:  #e5edf8;
+        --pub-icon-bg:       #fef6d8;
+        --pub-icon-border:   #f5d87a;
+        --pub-icon-text:     #9a6e00;
+        --pub-shadow:        0 10px 30px rgba(5, 10, 48, 0.06);
+        --pub-grid-line:     rgba(5, 10, 48, 0.045);
+    }
+
+    .pub-chip {
+        @apply shrink-0 whitespace-nowrap rounded-full px-3 py-1 font-semibold transition-colors border;
+        background-color: var(--pub-subtle);
+        border-color: var(--pub-border);
+        color: var(--pub-body);
+    }
+    .pub-chip:hover {
+        background-color: var(--pub-icon-bg);
+        border-color: var(--pub-icon-border);
+        color: var(--pub-accent);
+    }
+
+    .pub-page-link {
+        @apply px-3.5 py-2 rounded-lg text-sm font-semibold border transition-colors;
+        background-color: var(--pub-card-solid);
+        border-color: var(--pub-border-strong);
+        color: var(--pub-body);
+    }
+    .pub-page-link:hover {
+        border-color: #d4a017;
+        color: var(--pub-heading);
+    }
+    .pub-page-link-active {
+        @apply px-3.5 py-2 rounded-lg text-sm font-bold border bg-gold-500 text-navy-950 border-gold-500;
+    }
+    .pub-page-disabled {
+        @apply px-3.5 py-2 rounded-lg text-sm border;
+        background-color: var(--pub-subtle);
+        border-color: var(--pub-border);
+        color: var(--pub-muted);
+    }
+
     .btn-primary {
         @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white bg-navy-500 hover:bg-navy-400 disabled:bg-slate-600 disabled:cursor-wait font-semibold transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-navy-400 focus:ring-offset-2 focus:ring-offset-obsidian;
     }
+    .public-light .btn-primary {
+        @apply focus:ring-offset-white;
+    }
     .btn-navy {
         @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white bg-navy-800 hover:bg-navy-700 border border-white/10 disabled:bg-slate-600 disabled:cursor-wait font-semibold transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2 focus:ring-offset-obsidian;
+    }
+    .public-light .btn-navy {
+        @apply bg-navy-900 hover:bg-navy-800 border-navy-900 focus:ring-offset-white;
     }
     .btn-secondary {
         @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-navy-800 bg-white border border-navy-800 hover:bg-navy-50 font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2;
@@ -141,8 +239,14 @@
     .public-dark .btn-secondary {
         @apply text-white bg-white/5 border-white/20 hover:bg-white/10 hover:border-gold-500/60 focus:ring-gold-500 focus:ring-offset-obsidian;
     }
+    .public-light .btn-secondary {
+        @apply text-navy-900 bg-white border-slate-300 hover:bg-navy-50 hover:border-navy-400 focus:ring-navy-500 focus:ring-offset-white;
+    }
     .btn-gold {
         @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-navy-950 bg-gold-500 hover:bg-gold-400 disabled:bg-slate-400 disabled:cursor-wait font-bold transition-all shadow-[0_0_24px_rgba(246,199,31,0.28)] hover:shadow-[0_0_32px_rgba(246,199,31,0.45)] focus:outline-none focus:ring-2 focus:ring-gold-400 focus:ring-offset-2 focus:ring-offset-obsidian;
+    }
+    .public-light .btn-gold {
+        @apply shadow-[0_8px_22px_rgba(212,160,23,0.32)] hover:shadow-[0_12px_28px_rgba(212,160,23,0.42)] focus:ring-offset-white;
     }
     .btn-outline-light {
         @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white border border-white/25 bg-white/5 hover:bg-white/10 hover:border-gold-400/70 font-semibold transition-all backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2 focus:ring-offset-obsidian;
@@ -159,6 +263,9 @@
     .public-dark .text-link {
         @apply text-gold-400 hover:text-gold-300;
     }
+    .public-light .text-link {
+        @apply text-navy-600 hover:text-navy-800;
+    }
     .title {
         @apply my-6 text-center font-display text-3xl font-bold leading-9 text-navy-900;
     }
@@ -174,11 +281,17 @@
     .public-dark .error {
         @apply text-rose-400;
     }
+    .public-light .error {
+        @apply text-red-600;
+    }
     .avatar {
         @apply w-8 h-8 rounded-full overflow-hidden object-center object-cover;
     }
     .gold-divider {
         @apply h-1 w-16 rounded-full bg-gradient-to-r from-gold-500 to-gold-300 shadow-[0_0_12px_rgba(246,199,31,0.5)];
+    }
+    .public-light .gold-divider {
+        @apply shadow-none bg-gradient-to-r from-gold-600 to-gold-500;
     }
     .badge-gold {
         @apply inline-flex items-center gap-1 rounded-full bg-gold-500 px-3 py-1 text-xs font-bold text-navy-950;
@@ -186,8 +299,29 @@
     .badge-navy {
         @apply inline-flex items-center gap-1 rounded-full bg-navy-800/90 border border-white/15 px-3 py-1 text-xs font-semibold text-white;
     }
+    .public-light .badge-navy {
+        @apply bg-navy-50 border-navy-200 text-navy-800;
+    }
     .card-dark {
         @apply rounded-2xl bg-panel/85 border border-white/10 backdrop-blur-sm shadow-[0_12px_40px_rgba(0,0,0,0.35)];
+    }
+    .public-light .card-dark {
+        background-color: #ffffff;
+        border-color: #dce4f2;
+        box-shadow: 0 10px 30px rgba(5, 10, 48, 0.06);
+        backdrop-filter: none;
+    }
+    .public-light .showroom-grid-bg-auto {
+        background-image:
+            linear-gradient(to right, rgba(5, 10, 48, 0.045) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(5, 10, 48, 0.045) 1px, transparent 1px);
+        background-size: 48px 48px;
+    }
+    .public-dark .showroom-grid-bg-auto {
+        background-image:
+            linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        background-size: 48px 48px;
     }
 
     /* Default (Light Admin) Form Controls */
@@ -228,6 +362,28 @@
     .public-dark label {
         @apply text-slate-200;
     }
+
+    /* Executive Daylight Public Form Controls */
+    .public-light input[type="text"],
+    .public-light input[type="email"],
+    .public-light input[type="password"],
+    .public-light input[type="search"],
+    .public-light input[type="tel"],
+    .public-light input[type="number"],
+    .public-light input[type="date"],
+    .public-light input[type="url"],
+    .public-light select,
+    .public-light textarea {
+        @apply bg-white border-slate-300 text-navy-900 placeholder:text-slate-400 focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20;
+        color-scheme: light;
+    }
+    .public-light select option {
+        background-color: #ffffff;
+        color: #050a30;
+    }
+    .public-light label {
+        @apply text-navy-900;
+    }
 }
 
 @layer base {
@@ -237,7 +393,6 @@
         font-weight: 400;
         line-height: 1.6;
         color: var(--klg-gray-700);
-        background-color: var(--klg-obsidian);
         margin: 0;
         padding: 0;
         width: 100%;

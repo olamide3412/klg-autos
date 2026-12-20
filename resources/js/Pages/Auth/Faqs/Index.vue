@@ -104,7 +104,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                 <div
                     v-for="faq in faqs"
                     :key="faq.id"
-                    class="bg-white rounded-2xl border border-slate-200 p-5 flex items-start justify-between gap-4 shadow-2xs"
+                    class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 shadow-2xs"
                 >
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
@@ -122,11 +122,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                         <h3 class="font-display font-bold text-navy-900 mt-1">{{ faq.question }}</h3>
                         <p class="text-sm text-slate-600 mt-1 whitespace-pre-line">{{ faq.answer }}</p>
                     </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                        <button type="button" @click="openEdit(faq)" class="text-xs font-semibold text-navy-500 hover:underline">
+                    <div class="flex items-center gap-4 pt-3 sm:pt-0 border-t sm:border-0 border-slate-100 shrink-0">
+                        <button type="button" @click="openEdit(faq)" class="text-xs font-semibold text-navy-600 hover:underline py-1">
                             Edit
                         </button>
-                        <button type="button" @click="destroy(faq)" class="text-xs font-semibold text-red-600 hover:underline">
+                        <button type="button" @click="destroy(faq)" class="text-xs font-semibold text-red-600 hover:underline py-1">
                             Delete
                         </button>
                     </div>
@@ -155,13 +155,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
         >
             <div
                 v-if="isModalOpen"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 backdrop-blur-xs p-4"
+                class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-navy-950/60 backdrop-blur-xs p-0 sm:p-4"
                 role="dialog"
                 aria-modal="true"
                 :aria-label="editingId ? 'Edit FAQ' : 'Add FAQ'"
                 @click.self="closeModal"
             >
-                <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-slate-200">
+                <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl border border-slate-200">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
                         <h2 class="font-display text-lg font-extrabold text-navy-900">
                             {{ editingId ? 'Edit FAQ' : 'Add New FAQ' }}

@@ -4,12 +4,17 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @php
+        $publicTheme = in_array((string) setting('general.public_theme', 'dark'), ['dark', 'light'], true)
+            ? (string) setting('general.public_theme', 'dark')
+            : 'dark';
+        $siteName = setting('general.company_name', 'KLG Autos') ?: 'KLG Autos';
+    @endphp
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#050a30">
+    <meta name="theme-color" content="{{ $publicTheme === 'light' ? '#ffffff' : '#050a30' }}">
     <meta name="format-detection" content="telephone=yes">
 
     @php
-        $siteName = setting('general.company_name', 'KLG Autos') ?: 'KLG Autos';
         $faviconUrl = setting('general.favicon_url', '');
         $defaultTitle = setting('seo.default_title', "{$siteName} | Quality New & Used Cars for Sale in Nigeria");
         $defaultDesc = setting('seo.default_description', 'Browse new, foreign used and Nigerian used cars at KLG Autos. View cars in 3D and request your preferred car today.');
@@ -99,7 +104,10 @@
     @routes
 </head>
 
-<body class="font-sans antialiased bg-obsidian text-slate-100">
+<body
+    class="font-sans antialiased {{ $publicTheme === 'light' ? 'bg-[#f6f8fc] text-slate-800' : 'bg-obsidian text-slate-100' }}"
+    data-public-theme="{{ $publicTheme }}"
+>
     @inertia
 </body>
 

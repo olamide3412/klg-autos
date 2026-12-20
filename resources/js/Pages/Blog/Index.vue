@@ -40,16 +40,16 @@ const list = computed(() => props.posts?.data || []);
         subtitle="Car buying guides, reviews, maintenance insights, and showroom news."
     />
 
-    <section class="py-12 sm:py-16 bg-obsidian">
+    <section class="py-12 sm:py-16 pub-canvas">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <!-- Filter bar -->
             <form @submit.prevent="applyFilters" class="card-dark p-4 flex flex-wrap items-center gap-3">
                 <input v-model="search" type="search" placeholder="Search articles..." class="flex-1 min-w-[200px]" />
-                <select v-model="category" @change="applyFilters" class="!w-auto">
+                <select v-model="category" @change="applyFilters" class="w-full sm:!w-auto">
                     <option value="">All Categories</option>
                     <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
                 </select>
-                <button type="submit" class="btn-gold text-sm py-2.5 px-5">Search</button>
+                <button type="submit" class="btn-gold text-sm py-2.5 px-5 w-full sm:w-auto">Search</button>
             </form>
 
             <!-- Articles Grid -->
@@ -58,9 +58,9 @@ const list = computed(() => props.posts?.data || []);
                     v-for="post in list"
                     :key="post.id"
                     :href="`/blog/${post.slug}`"
-                    class="group card-dark overflow-hidden hover:border-gold-500/45 hover:-translate-y-1 transition-all flex flex-col"
+                    class="group card-dark overflow-hidden hover:border-gold-500/50 hover:-translate-y-1 transition-all flex flex-col"
                 >
-                    <div class="aspect-[16/10] bg-showroom overflow-hidden">
+                    <div class="aspect-[16/10] pub-band overflow-hidden">
                         <img
                             :src="post.cover_image || defaultBlogImage"
                             :alt="post.title"
@@ -70,18 +70,18 @@ const list = computed(() => props.posts?.data || []);
                     </div>
                     <div class="p-5 flex flex-1 flex-col justify-between">
                         <div>
-                            <div class="flex items-center gap-2 text-xs text-gold-400 font-semibold">
+                            <div class="flex items-center gap-2 text-xs pub-accent font-semibold">
                                 <span v-if="post.category">{{ post.category }}</span>
-                                <span v-if="post.published_at" class="text-slate-400">&bull; {{ formatDate(post.published_at) }}</span>
+                                <span v-if="post.published_at" class="pub-muted">&bull; {{ formatDate(post.published_at) }}</span>
                             </div>
-                            <h2 class="mt-2 font-display text-lg font-bold text-white group-hover:text-gold-300 transition-colors line-clamp-2">
+                            <h2 class="mt-2 font-display text-lg font-bold pub-heading group-hover:opacity-80 transition-opacity line-clamp-2">
                                 {{ post.title }}
                             </h2>
-                            <p v-if="post.excerpt" class="mt-2 text-sm text-slate-300 line-clamp-3">
+                            <p v-if="post.excerpt" class="mt-2 text-sm pub-body line-clamp-3">
                                 {{ post.excerpt }}
                             </p>
                         </div>
-                        <span class="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-gold-400">
+                        <span class="mt-4 inline-flex items-center gap-1.5 text-xs font-bold pub-accent">
                             <span>Read article</span>
                             <font-awesome-icon :icon="['fas', 'arrow-right']" />
                         </span>
@@ -90,8 +90,8 @@ const list = computed(() => props.posts?.data || []);
             </div>
 
             <div v-else class="card-dark p-12 text-center">
-                <p class="font-display text-xl font-bold text-white">No Articles Published Yet</p>
-                <p class="mt-2 text-sm text-slate-300">Check back soon for car guides and showroom updates.</p>
+                <p class="font-display text-xl font-bold pub-heading">No Articles Published Yet</p>
+                <p class="mt-2 text-sm pub-body">Check back soon for car guides and showroom updates.</p>
                 <Link href="/cars" class="btn-gold text-sm mt-6">Browse Inventory</Link>
             </div>
 
@@ -103,9 +103,9 @@ const list = computed(() => props.posts?.data || []);
                         :href="link.url"
                         preserve-scroll
                         v-html="link.label"
-                        :class="['px-3.5 py-2 rounded-lg text-sm font-semibold border', link.active ? 'bg-gold-500 text-navy-950 border-gold-500' : 'bg-panel text-slate-200 border-white/15']"
+                        :class="link.active ? 'pub-page-link-active' : 'pub-page-link'"
                     />
-                    <span v-else v-html="link.label" class="px-3.5 py-2 text-sm text-slate-500" />
+                    <span v-else v-html="link.label" class="pub-page-disabled" />
                 </template>
             </nav>
         </div>

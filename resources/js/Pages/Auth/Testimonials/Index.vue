@@ -40,6 +40,9 @@ const statusBadge = {
 <template>
     <AuthenticatedLayout>
         <Head title="Testimonials Management" />
+        <template #header>
+            <h1 class="font-display text-lg font-bold text-navy-900 truncate">Client Reviews</h1>
+        </template>
 
         <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>

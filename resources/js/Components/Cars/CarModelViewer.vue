@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
     src: { type: String, required: true },
@@ -7,9 +8,13 @@ const props = defineProps({
     alt: { type: String, default: 'Interactive 3D vehicle model' },
     heightClass: { type: String, default: 'h-[360px] sm:h-[460px]' },
     variant: { type: String, default: 'card' }, // 'hero' | 'card'
+    surface: { type: String, default: 'auto' }, // 'auto' | 'dark'
     smartAutoLoad: { type: Boolean, default: false },
     eager: { type: Boolean, default: false },
 });
+
+const page = usePage();
+const isDaylight = computed(() => props.surface === 'auto' && page.props.site?.public_theme === 'light');
 
 const containerRef = ref(null);
 const viewerRef = ref(null);
@@ -163,17 +168,34 @@ const isHero = computed(() => props.variant === 'hero');
         ref="containerRef"
         :class="[
             'relative w-full overflow-hidden select-none',
-            isHero
-                ? 'rounded-3xl bg-gradient-to-b from-navy-900/70 via-showroom/80 to-obsidian border border-gold-500/25 shadow-[0_24px_80px_rgba(0,0,0,0.65)]'
-                : 'rounded-2xl bg-gradient-to-b from-navy-900/80 via-showroom to-obsidian border border-gold-500/20 shadow-2xl',
+            isDaylight
+                ? 'rounded-2xl bg-gradient-to-b from-slate-100 via-white to-navy-50 border border-slate-200 shadow-xl'
+                : (isHero
+                    ? 'rounded-3xl bg-gradient-to-b from-navy-900/70 via-showroom/80 to-obsidian border border-gold-500/25 shadow-[0_24px_80px_rgba(0,0,0,0.65)]'
+                    : 'rounded-2xl bg-gradient-to-b from-navy-900/80 via-showroom to-obsidian border border-gold-500/20 shadow-2xl'),
             heightClass,
         ]"
     >
         <!-- Ambient showroom spotlights -->
-        <div class="absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-3/4 rounded-full bg-navy-400/20 blur-3xl pointer-events-none" />
-        <div class="absolute -bottom-16 left-1/2 -translate-x-1/2 h-40 w-4/5 rounded-full bg-gold-500/18 blur-3xl pointer-events-none" />
+        <div
+            :class="[
+                'absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-3/4 rounded-full blur-3xl pointer-events-none',
+                isDaylight ? 'bg-navy-100/60' : 'bg-navy-400/20',
+            ]"
+        />
+        <div
+            :class="[
+                'absolute -bottom-16 left-1/2 -translate-x-1/2 h-40 w-4/5 rounded-full blur-3xl pointer-events-none',
+                isDaylight ? 'bg-gold-200/40' : 'bg-gold-500/18',
+            ]"
+        />
         <!-- Subtle floor turntable ring -->
-        <div class="absolute bottom-8 left-1/2 -translate-x-1/2 w-[72%] h-14 rounded-[100%] border border-gold-500/20 bg-gradient-to-r from-transparent via-gold-500/5 to-transparent pointer-events-none" />
+        <div
+            :class="[
+                'absolute bottom-8 left-1/2 -translate-x-1/2 w-[72%] h-14 rounded-[100%] border bg-gradient-to-r from-transparent to-transparent pointer-events-none',
+                isDaylight ? 'border-gold-500/35 via-gold-500/10' : 'border-gold-500/20 via-gold-500/5',
+            ]"
+        />
 
         <!-- Poster / Tap-to-Load state (mobile, slow network, or non-auto) -->
         <div
@@ -188,15 +210,28 @@ const isHero = computed(() => props.variant === 'hero');
                 :fetchpriority="eager ? 'high' : 'auto'"
                 class="absolute inset-0 h-full w-full object-cover opacity-75 transition-transform duration-700 hover:scale-105"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/40 to-obsidian/30" />
+            <div
+                v-if="poster || !isDaylight"
+                class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/40 to-obsidian/30"
+            />
             <div class="relative z-10 flex flex-col items-center max-w-sm">
                 <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-500 text-navy-950 text-2xl gold-glow mb-3">
                     <font-awesome-icon :icon="['fas', 'cube']" />
                 </span>
-                <p class="font-display text-lg sm:text-xl font-extrabold text-white drop-shadow">
+                <p
+                    :class="[
+                        'font-display text-lg sm:text-xl font-extrabold',
+                        isDaylight && !poster ? 'text-navy-900' : 'text-white drop-shadow',
+                    ]"
+                >
                     Interactive 3D Showroom
                 </p>
-                <p class="mt-1 text-xs sm:text-sm text-slate-200/90">
+                <p
+                    :class="[
+                        'mt-1 text-xs sm:text-sm',
+                        isDaylight && !poster ? 'text-slate-600' : 'text-slate-200/90',
+                    ]"
+                >
                     Tap to load the 3D model, switch paint colours, and spin 360&deg;.
                 </p>
                 <button type="button" @click="activate" class="btn-gold mt-4 text-sm px-6 py-2.5">
@@ -211,7 +246,10 @@ const isHero = computed(() => props.variant === 'hero');
             <!-- Smooth loading overlay showing poster underneath -->
             <div
                 v-if="!isLoaded && !hasError"
-                class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-obsidian/70 backdrop-blur-xs text-white gap-3 transition-opacity duration-300"
+                :class="[
+                    'absolute inset-0 z-10 flex flex-col items-center justify-center backdrop-blur-xs gap-3 transition-opacity duration-300',
+                    isDaylight ? 'bg-white/75 text-navy-900' : 'bg-obsidian/70 text-white',
+                ]"
             >
                 <img
                     v-if="poster"
@@ -220,21 +258,28 @@ const isHero = computed(() => props.variant === 'hero');
                     class="absolute inset-0 h-full w-full object-cover opacity-35"
                 />
                 <div class="relative z-10 flex flex-col items-center gap-2.5">
-                    <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-navy-900/90 border border-gold-500/40">
-                        <font-awesome-icon :icon="['fas', 'spinner']" class="text-xl text-gold-400 animate-spin" />
+                    <span
+                        :class="[
+                            'inline-flex h-12 w-12 items-center justify-center rounded-full border',
+                            isDaylight ? 'bg-white/95 border-gold-500/60 shadow-md' : 'bg-navy-900/90 border-gold-500/40',
+                        ]"
+                    >
+                        <font-awesome-icon :icon="['fas', 'spinner']" :class="['text-xl animate-spin', isDaylight ? 'text-navy-900' : 'text-gold-400']" />
                     </span>
-                    <span class="text-xs sm:text-sm font-semibold tracking-wide text-slate-100">Loading 3D Showroom&hellip;</span>
+                    <span :class="['text-xs sm:text-sm font-semibold tracking-wide', isDaylight ? 'text-navy-900' : 'text-slate-100']">
+                        Loading 3D Showroom&hellip;
+                    </span>
                 </div>
             </div>
 
             <!-- Error fallback -->
             <div
                 v-if="hasError"
-                class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6 text-slate-200"
+                :class="['absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6', isDaylight ? 'text-slate-700' : 'text-slate-200']"
             >
-                <font-awesome-icon :icon="['fas', 'triangle-exclamation']" class="text-3xl text-gold-400 mb-3" />
-                <p class="font-display font-bold text-white">3D Model Unavailable</p>
-                <p class="mt-1 text-sm text-slate-300 max-w-sm">
+                <font-awesome-icon :icon="['fas', 'triangle-exclamation']" :class="['text-3xl mb-3', isDaylight ? 'text-gold-600' : 'text-gold-400']" />
+                <p :class="['font-display font-bold', isDaylight ? 'text-navy-900' : 'text-white']">3D Model Unavailable</p>
+                <p :class="['mt-1 text-sm max-w-sm', isDaylight ? 'text-slate-600' : 'text-slate-300']">
                     The 3D file could not be loaded right now. Please inspect the photo gallery instead.
                 </p>
             </div>
@@ -242,18 +287,24 @@ const isHero = computed(() => props.variant === 'hero');
             <!-- Top-left live drag hint -->
             <div
                 v-if="isLoaded && !hasError"
-                class="absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-2 rounded-full bg-obsidian/75 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-slate-200 backdrop-blur-md pointer-events-none"
+                :class="[
+                    'absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md pointer-events-none',
+                    isDaylight ? 'bg-white/85 border-slate-200 text-navy-900 shadow-xs' : 'bg-obsidian/75 border-white/15 text-slate-200',
+                ]"
             >
-                <span class="h-2 w-2 rounded-full bg-gold-400 animate-pulse" />
+                <span :class="['h-2 w-2 rounded-full animate-pulse', isDaylight ? 'bg-gold-600' : 'bg-gold-400']" />
                 <span>Drag to rotate &bull; Scroll to zoom</span>
             </div>
 
             <!-- Top-right paint variant swatches -->
             <div
                 v-if="isLoaded && !hasError && variants.length > 0"
-                class="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 rounded-full bg-obsidian/80 border border-white/15 px-2.5 py-1.5 backdrop-blur-md"
+                :class="[
+                    'absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 backdrop-blur-md',
+                    isDaylight ? 'bg-white/90 border-slate-200 shadow-xs' : 'bg-obsidian/80 border-white/15',
+                ]"
             >
-                <span class="hidden sm:inline text-[11px] font-semibold text-slate-300 pl-1 pr-0.5">Paint:</span>
+                <span :class="['hidden sm:inline text-[11px] font-semibold pl-1 pr-0.5', isDaylight ? 'text-slate-600' : 'text-slate-300']">Paint:</span>
                 <button
                     v-for="v in variants"
                     :key="v"
@@ -265,11 +316,11 @@ const isHero = computed(() => props.variant === 'hero');
                         'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-all',
                         selectedVariant === v
                             ? 'bg-gold-500 text-navy-950 shadow-xs'
-                            : 'text-slate-200 hover:bg-white/10',
+                            : (isDaylight ? 'text-navy-900 hover:bg-slate-100' : 'text-slate-200 hover:bg-white/10'),
                     ]"
                 >
                     <span
-                        class="h-3 w-3 rounded-full border border-white/40 shrink-0"
+                        :class="['h-3 w-3 rounded-full border shrink-0', isDaylight ? 'border-slate-300' : 'border-white/40']"
                         :style="{ backgroundColor: swatchColor(v) }"
                     />
                     <span class="hidden md:inline">{{ v.split(' ')[0] }}</span>
@@ -307,7 +358,12 @@ const isHero = computed(() => props.variant === 'hero');
                 class="absolute bottom-3.5 inset-x-3.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none"
             >
                 <!-- Camera angle pills -->
-                <div class="flex items-center gap-1 rounded-xl bg-obsidian/80 border border-white/15 p-1 backdrop-blur-md pointer-events-auto">
+                <div
+                    :class="[
+                        'flex items-center gap-1 rounded-xl border p-1 backdrop-blur-md pointer-events-auto',
+                        isDaylight ? 'bg-white/90 border-slate-200 shadow-xs' : 'bg-obsidian/80 border-white/15',
+                    ]"
+                >
                     <button
                         v-for="preset in cameraPresets"
                         :key="preset.key"
@@ -317,7 +373,7 @@ const isHero = computed(() => props.variant === 'hero');
                             'rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors',
                             activeAngle === preset.key
                                 ? 'bg-gold-500 text-navy-950'
-                                : 'text-slate-300 hover:text-white hover:bg-white/10',
+                                : (isDaylight ? 'text-navy-900 hover:bg-slate-100' : 'text-slate-300 hover:text-white hover:bg-white/10'),
                         ]"
                     >
                         {{ preset.label }}
@@ -329,17 +385,23 @@ const isHero = computed(() => props.variant === 'hero');
                     <button
                         type="button"
                         @click="autoRotate = !autoRotate"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-obsidian/80 hover:bg-navy-800 text-white px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md border border-white/15 transition-colors"
+                        :class="[
+                            'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md border transition-colors',
+                            isDaylight ? 'bg-white/90 hover:bg-navy-50 text-navy-900 border-slate-200 shadow-xs' : 'bg-obsidian/80 hover:bg-navy-800 text-white border-white/15',
+                        ]"
                     >
-                        <font-awesome-icon :icon="['fas', 'compass']" :class="autoRotate ? 'text-gold-400' : 'text-slate-400'" />
+                        <font-awesome-icon :icon="['fas', 'compass']" :class="autoRotate ? (isDaylight ? 'text-gold-600' : 'text-gold-400') : 'text-slate-400'" />
                         <span class="hidden sm:inline">{{ autoRotate ? 'Spin On' : 'Spin Off' }}</span>
                     </button>
                     <button
                         type="button"
                         @click="resetView"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-obsidian/80 hover:bg-navy-800 text-white px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md border border-white/15 transition-colors"
+                        :class="[
+                            'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md border transition-colors',
+                            isDaylight ? 'bg-white/90 hover:bg-navy-50 text-navy-900 border-slate-200 shadow-xs' : 'bg-obsidian/80 hover:bg-navy-800 text-white border-white/15',
+                        ]"
                     >
-                        <font-awesome-icon :icon="['fas', 'rotate-left']" class="text-gold-400" />
+                        <font-awesome-icon :icon="['fas', 'rotate-left']" :class="isDaylight ? 'text-gold-600' : 'text-gold-400'" />
                         <span>Reset</span>
                     </button>
                 </div>

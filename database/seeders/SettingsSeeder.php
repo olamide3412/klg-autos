@@ -18,6 +18,7 @@ class SettingsSeeder extends Seeder
             ['general.website_url', 'https://klgautos.com', 'general'],
             ['general.currency', 'NGN', 'general'],
             ['general.currency_symbol', '₦', 'general'],
+            ['general.public_theme', 'dark', 'general'],
             ['general.logo_url', '', 'general'],
             ['general.logo_light_url', '', 'general'],
             ['general.favicon_url', '', 'general'],
