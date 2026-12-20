@@ -523,4 +523,77 @@ class KlgAutosFeatureTest extends TestCase
             ->assertSee('data-public-theme="light"', false)
             ->assertInertia(fn ($page) => $page->where('site.public_theme', 'light'));
     }
+
+    public function test_admin_can_upload_and_save_light_and_dark_brand_logos(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::create([
+            'name' => 'Logo Admin',
+            'email' => 'logoadmin@klgautos.com',
+            'password' => Hash::make('secret123'),
+            'role' => RoleEnums::Administrator->value,
+        ]);
+
+        // Upload PNG logo for light background
+        $lightBgLogo = UploadedFile::fake()->image('logo-light-bg.png', 400, 120);
+        $lightBgResponse = $this->actingAs($admin)
+            ->postJson('/admin/upload-image', ['image' => $lightBgLogo, 'folder' => 'branding'])
+            ->assertStatus(200)
+            ->assertJsonStructure(['url']);
+        $logoUrl = $lightBgResponse->json('url');
+        $this->assertStringStartsWith('/storage/branding/', $logoUrl);
+
+        // Upload PNG logo for dark background
+        $darkBgLogo = UploadedFile::fake()->image('logo-dark-bg.png', 400, 120);
+        $darkBgResponse = $this->actingAs($admin)
+            ->postJson('/admin/upload-image', ['image' => $darkBgLogo, 'folder' => 'branding'])
+            ->assertStatus(200)
+            ->assertJsonStructure(['url']);
+        $logoLightUrl = $darkBgResponse->json('url');
+        $this->assertStringStartsWith('/storage/branding/', $logoLightUrl);
+
+        // Upload ICO favicon
+        $icoBytes = "\x00\x00\x01\x00\x01\x00\x10\x10\x00\x00\x01\x00\x20\x00\x68\x04\x00\x00\x16\x00\x00\x00" . str_repeat("\x00", 64);
+        $favicon = UploadedFile::fake()->createWithContent('favicon.ico', $icoBytes);
+        $faviconResponse = $this->actingAs($admin)
+            ->postJson('/admin/upload-image', ['image' => $favicon, 'folder' => 'branding'])
+            ->assertStatus(200)
+            ->assertJsonStructure(['url']);
+        $this->assertStringStartsWith('/storage/branding/', $faviconResponse->json('url'));
+
+        // Save logo settings
+        $this->actingAs($admin)
+            ->post('/admin/settings', [
+                'general' => [
+                    'logo_url' => $logoUrl,
+                    'logo_light_url' => $logoLightUrl,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        // Verify shared Inertia site props on homepage, login, and dashboard
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->where('site.logo_url', $logoUrl)
+                ->where('site.logo_light_url', $logoLightUrl)
+            );
+
+        $this->get('/dashboard')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->where('site.logo_url', $logoUrl)
+                ->where('site.logo_light_url', $logoLightUrl)
+            );
+
+        auth()->logout();
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->where('site.logo_url', $logoUrl)
+                ->where('site.logo_light_url', $logoLightUrl)
+            );
+    }
 }

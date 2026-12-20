@@ -39,7 +39,7 @@ class JsonLdBuilder
         $phone = normalize_ng_phone((string) setting('contact.phone', '+234 800 000 0000'));
         $email = (string) setting('contact.email', 'info@klgautos.com');
         $address = (string) setting('contact.address', 'Your showroom address here');
-        $logo = (string) setting('general.logo_url', '');
+        $logo = (string) (setting('general.logo_url', '') ?: setting('general.logo_light_url', ''));
         $socials = array_values(array_filter([
             setting('social.facebook', ''),
             setting('social.instagram', ''),

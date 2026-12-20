@@ -22,20 +22,30 @@ export default defineConfig({
         port: 5177,
     },
     build: {
+        chunkSizeWarningLimit: 2000,
         rollupOptions: {
             output: {
                 manualChunks(id) {
                     if (id.includes('node_modules')) {
+                        if (id.includes('@fortawesome') || id.includes('fontawesome')) {
+                            return 'fontawesome';
+                        }
                         if (id.includes('@tiptap') || id.includes('prosemirror')) {
-                            return 'vendor-editor';
+                            return 'editor-vendor';
                         }
-                        if (id.includes('@google/model-viewer') || id.includes('three')) {
-                            return 'vendor-3d';
+                        if (id.includes('@google/model-viewer')) {
+                            return 'model-viewer-vendor';
                         }
+                        if (id.includes('/three/') || id.includes('\\three\\')) {
+                            return 'three-vendor';
+                        }
+                        if (id.includes('vue') || id.includes('@inertiajs') || id.includes('pinia')) {
+                            return 'vue-vendor';
+                        }
+                        return 'vendor';
                     }
                 },
             },
         },
-        chunkSizeWarningLimit: 700,
     },
 });

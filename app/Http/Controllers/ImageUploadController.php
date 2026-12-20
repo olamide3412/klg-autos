@@ -40,7 +40,7 @@ class ImageUploadController extends Controller
                 $image->scaleDown(width: 1920, height: 1920);
             }
 
-            $encoded = $image->toWebp(quality: 80);
+            $encoded = $image->toWebp(quality: $directory === 'branding' ? 92 : 80);
             $filename = Str::random(40) . '.webp';
             $path = $directory . '/' . $filename;
 
@@ -58,7 +58,7 @@ class ImageUploadController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
+            'image' => 'required|file|mimes:jpeg,png,jpg,gif,webp,ico,svg|max:10240',
             'folder' => 'nullable|string|in:uploads,cars,hero,branding,makes,avatars,blog',
         ]);
 

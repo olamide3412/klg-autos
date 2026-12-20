@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -18,19 +18,27 @@ const props = defineProps({
 });
 
 const page = usePage();
+const imgError = ref(false);
+
 const logoUrl = computed(() => {
-    if (props.variant === 'light' && page.props.site?.logo_light_url) {
-        return page.props.site.logo_light_url;
+    const site = page.props.site || {};
+    if (props.variant === 'light') {
+        return site.logo_light_url || site.logo_url || '';
     }
-    return page.props.site?.logo_url || '';
+    return site.logo_url || site.logo_light_url || '';
 });
+
+watch(logoUrl, () => {
+    imgError.value = false;
+});
+
 const siteName = computed(() => page.props.site?.name || 'KLG Autos');
 
 const imgHeight = computed(() => ({
-    sm: 'h-8',
-    md: 'h-10',
-    lg: 'h-12',
-}[props.size] || 'h-10'));
+    sm: 'h-9 max-w-[150px]',
+    md: 'h-11 sm:h-12 max-w-[190px]',
+    lg: 'h-16 max-w-[220px]',
+}[props.size] || 'h-11 sm:h-12 max-w-[190px]'));
 
 const textSize = computed(() => ({
     sm: 'text-lg',
@@ -41,10 +49,11 @@ const textSize = computed(() => ({
 
 <template>
     <img
-        v-if="logoUrl && !compact"
+        v-if="logoUrl && !imgError && !compact"
         :src="logoUrl"
         :alt="siteName"
-        :class="[imgHeight, 'w-auto object-contain']"
+        @error="imgError = true"
+        :class="[imgHeight, 'w-auto shrink-0 object-contain']"
     />
     <span
         v-else

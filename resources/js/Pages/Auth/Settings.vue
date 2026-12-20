@@ -1,8 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import MediaUploadCard from '@/Components/Forms/MediaUploadCard.vue';
 import { useToast } from 'vue-toastification';
 
 const toast = useToast();
@@ -16,7 +16,6 @@ const props = defineProps({
 const activeTab = ref('general');
 const newRequestEmail = ref('');
 const newContactEmail = ref('');
-const uploadingField = ref('');
 
 const tabs = [
     { key: 'general', label: 'General', icon: 'building' },
@@ -41,8 +40,42 @@ const form = useForm({
     seo: { ...props.settings.seo },
 });
 
-const saveSettings = () => {
-    form.post('/admin/settings', { preserveScroll: true });
+const errorList = computed(() => Object.values(form.errors).filter(Boolean));
+
+let pendingPersistCallbacks = [];
+let saveRequestId = 0;
+
+const saveSettings = (callbacks = {}) => {
+    if (callbacks && (typeof callbacks.onSuccess === 'function' || typeof callbacks.onError === 'function')) {
+        pendingPersistCallbacks.push(callbacks);
+    }
+    const reqId = ++saveRequestId;
+    let settled = false;
+
+    const flushCallbacks = (fn) => {
+        const queued = pendingPersistCallbacks;
+        pendingPersistCallbacks = [];
+        queued.forEach(fn);
+    };
+
+    form.post('/admin/settings', {
+        preserveScroll: true,
+        onSuccess: () => {
+            settled = true;
+            flushCallbacks((cb) => cb.onSuccess?.());
+        },
+        onError: (errors) => {
+            settled = true;
+            const firstError = Object.values(errors)[0];
+            toast.error(firstError || 'Could not save settings. Please check the highlighted errors.');
+            flushCallbacks((cb) => cb.onError?.(firstError));
+        },
+        onFinish: () => {
+            if (!settled && reqId === saveRequestId) {
+                flushCallbacks((cb) => cb.onError?.('Could not save settings. Please try again.'));
+            }
+        },
+    });
 };
 
 const addEmail = (listName) => {
@@ -62,27 +95,6 @@ const removeEmail = (listName, idx) => {
     form.notifications[listName].splice(idx, 1);
 };
 
-const uploadImageTo = async (event, group, field, folder = 'branding') => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    uploadingField.value = `${group}.${field}`;
-    try {
-        const fd = new FormData();
-        fd.append('image', file);
-        fd.append('folder', folder);
-        const { data } = await axios.post('/admin/upload-image', fd, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        form[group][field] = data.url;
-        toast.success('Uploaded. Click Save Settings to apply.');
-    } catch (e) {
-        toast.error(e.response?.data?.message || 'Upload failed.');
-    } finally {
-        uploadingField.value = '';
-        event.target.value = '';
-    }
-};
-
 // Hero Slides
 const slideForm = useForm({
     title: '',
@@ -95,27 +107,6 @@ const slideForm = useForm({
     sort_order: props.heroSlides.length + 1,
     is_active: true,
 });
-
-const uploadSlideImage = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    uploadingField.value = 'slide.image';
-    try {
-        const fd = new FormData();
-        fd.append('image', file);
-        fd.append('folder', 'hero');
-        const { data } = await axios.post('/admin/upload-image', fd, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        slideForm.image = data.url;
-        toast.success('Slide image uploaded.');
-    } catch (e) {
-        toast.error('Upload failed.');
-    } finally {
-        uploadingField.value = '';
-        event.target.value = '';
-    }
-};
 
 const addSlide = () => {
     slideForm.post('/admin/settings/slides', {
@@ -159,7 +150,21 @@ const deleteSlide = (slide) => {
                 </button>
             </div>
 
-            <form @submit.prevent="saveSettings" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+            <form @submit.prevent="saveSettings()" novalidate class="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+                <div
+                    v-if="errorList.length > 0"
+                    class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 space-y-1.5"
+                    role="alert"
+                >
+                    <p class="font-bold flex items-center gap-2">
+                        <font-awesome-icon :icon="['fas', 'triangle-exclamation']" />
+                        <span>Could not save settings. Please fix the following:</span>
+                    </p>
+                    <ul class="list-disc pl-5 text-xs space-y-0.5">
+                        <li v-for="(err, i) in errorList" :key="i">{{ err }}</li>
+                    </ul>
+                </div>
+
                 <!-- General -->
                 <div v-show="activeTab === 'general'" class="space-y-5">
                     <h2 class="font-display font-bold text-navy-900 border-b border-slate-100 pb-2">General &amp; Branding</h2>
@@ -284,35 +289,50 @@ const deleteSlide = (slide) => {
                             </div>
                         </div>
 
-                        <div>
-                            <label class="mb-1">Logo (Light background)</label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input v-model="form.general.logo_url" type="text" placeholder="Leave blank for KLG AUTOS wordmark" />
-                                <label class="btn-secondary text-xs shrink-0 cursor-pointer">
-                                    Upload
-                                    <input type="file" accept="image/*" class="hidden" @change="uploadImageTo($event, 'general', 'logo_url')" />
-                                </label>
-                            </div>
+                        <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+                            <h3 class="font-display text-sm font-bold text-navy-900">Brand Logos &amp; Favicon</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Drag &amp; drop or browse to upload. Changes save and appear across the site automatically.
+                            </p>
                         </div>
-                        <div>
-                            <label class="mb-1">Logo (Dark background / Footer)</label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input v-model="form.general.logo_light_url" type="text" placeholder="Optional white/light logo" />
-                                <label class="btn-secondary text-xs shrink-0 cursor-pointer">
-                                    Upload
-                                    <input type="file" accept="image/*" class="hidden" @change="uploadImageTo($event, 'general', 'logo_light_url')" />
-                                </label>
-                            </div>
-                        </div>
+
+                        <MediaUploadCard
+                            v-model="form.general.logo_url"
+                            label="Logo (Light background)"
+                            description="Displayed on the Light-mode navbar and Staff Login page."
+                            folder="branding"
+                            surface="light"
+                            variant="logo"
+                            empty-label="Using default KLG AUTOS wordmark"
+                            @persist="saveSettings"
+                        />
+
+                        <MediaUploadCard
+                            v-model="form.general.logo_light_url"
+                            :fallback-url="form.general.logo_url"
+                            label="Logo (Dark background / Footer & Sidebar)"
+                            description="Displayed on the Footer, Admin Sidebar, and Dark-mode navbar. Use light/white text on transparent background."
+                            folder="branding"
+                            surface="dark"
+                            variant="logo"
+                            empty-label="Using default KLG AUTOS wordmark"
+                            @persist="saveSettings"
+                        />
+
                         <div class="sm:col-span-2">
-                            <label class="mb-1">Favicon URL</label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input v-model="form.general.favicon_url" type="text" placeholder="Optional PNG/ICO favicon" />
-                                <label class="btn-secondary text-xs shrink-0 cursor-pointer">
-                                    Upload
-                                    <input type="file" accept="image/*,.ico" class="hidden" @change="uploadImageTo($event, 'general', 'favicon_url')" />
-                                </label>
-                            </div>
+                            <MediaUploadCard
+                                v-model="form.general.favicon_url"
+                                label="Site Favicon"
+                                description="Small icon shown in browser tabs and bookmarks."
+                                folder="branding"
+                                accept="image/*,.ico"
+                                hint="PNG, ICO or SVG · Square 64×64+ recommended"
+                                surface="light"
+                                variant="favicon"
+                                :site-name="form.general.company_name || 'KLG Autos'"
+                                empty-label="Using default KLG monogram icon"
+                                @persist="saveSettings"
+                            />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="mb-1">Footer Text</label>
@@ -430,14 +450,16 @@ const deleteSlide = (slide) => {
                             <input v-model="form.about.ceo_title" type="text" />
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="mb-1">Photo</label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input v-model="form.about.ceo_photo" type="text" placeholder="/storage/avatars/..." />
-                                <label class="btn-secondary text-xs shrink-0 cursor-pointer">
-                                    Upload
-                                    <input type="file" accept="image/*" class="hidden" @change="uploadImageTo($event, 'about', 'ceo_photo', 'avatars')" />
-                                </label>
-                            </div>
+                            <MediaUploadCard
+                                v-model="form.about.ceo_photo"
+                                label="CEO / MD Photo"
+                                description="Shown in the leadership section on the About page."
+                                folder="avatars"
+                                surface="light"
+                                variant="avatar"
+                                empty-label="No portrait uploaded"
+                                @persist="saveSettings"
+                            />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="mb-1">Short Bio</label>
@@ -491,16 +513,17 @@ const deleteSlide = (slide) => {
                         <label class="mb-1">Default Keywords</label>
                         <textarea v-model="form.seo.default_keywords" rows="2" />
                     </div>
-                    <div>
-                        <label class="mb-1">Default OG Image (1200&times;630)</label>
-                        <div class="flex flex-col sm:flex-row gap-2">
-                            <input v-model="form.seo.default_og_image" type="text" />
-                            <label class="btn-secondary text-xs shrink-0 cursor-pointer">
-                                Upload
-                                <input type="file" accept="image/*" class="hidden" @change="uploadImageTo($event, 'seo', 'default_og_image')" />
-                            </label>
-                        </div>
-                    </div>
+                    <MediaUploadCard
+                        v-model="form.seo.default_og_image"
+                        label="Default Social Share Image (Open Graph)"
+                        description="Shown when links to your website are shared on WhatsApp, Facebook, X, or LinkedIn."
+                        folder="branding"
+                        hint="Recommended 1200×630 JPG/PNG/WebP · Max 10 MB"
+                        surface="light"
+                        variant="wide"
+                        empty-label="No social preview image uploaded"
+                        @persist="saveSettings"
+                    />
                 </div>
 
                 <div class="pt-4 border-t border-slate-100 flex justify-end">
@@ -539,12 +562,17 @@ const deleteSlide = (slide) => {
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <input v-model="slideForm.title" type="text" required placeholder="Slide headline *" />
                         <input v-model="slideForm.subtitle" type="text" placeholder="Short subtitle" />
-                        <div class="sm:col-span-2 flex flex-col sm:flex-row gap-2">
-                            <input v-model="slideForm.image" type="text" placeholder="Background image URL (optional)" />
-                            <label class="btn-secondary text-xs shrink-0 cursor-pointer">
-                                Upload
-                                <input type="file" accept="image/*" class="hidden" @change="uploadSlideImage" />
-                            </label>
+                        <div class="sm:col-span-2">
+                            <MediaUploadCard
+                                v-model="slideForm.image"
+                                label="Slide Background Image (optional)"
+                                description="Leave empty to use the KLG Royal Navy gradient background."
+                                folder="hero"
+                                surface="dark"
+                                variant="wide"
+                                :auto-save="false"
+                                empty-label="Using KLG Royal Navy gradient"
+                            />
                         </div>
                         <input v-model="slideForm.cta_label" type="text" placeholder="Primary CTA label" />
                         <input v-model="slideForm.cta_url" type="text" placeholder="/cars" />
