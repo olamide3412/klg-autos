@@ -11,6 +11,7 @@ use App\Models\CarModel;
 use App\Models\Make;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -81,6 +82,7 @@ class CarController extends Controller
     public function update(Request $request, Car $car)
     {
         $validated = $this->validateCar($request);
+        $oldPaths = $car->images()->pluck('path')->all();
 
         DB::transaction(function () use ($validated, $car) {
             $make = Make::find($validated['make_id']);
@@ -100,12 +102,23 @@ class CarController extends Controller
             $this->syncImages($car, $validated['images'] ?? []);
         });
 
+        $newPaths = collect($validated['images'] ?? [])->pluck('path')->filter()->values()->all();
+        $removedPaths = array_values(array_diff($oldPaths, $newPaths));
+        $this->deleteUnusedStoredCarImages($removedPaths);
+
         return redirect()->route('admin.cars.index')->with('success', 'Vehicle updated successfully.');
     }
 
     public function destroy(Car $car)
     {
-        $car->delete();
+        $oldPaths = $car->images()->pluck('path')->all();
+
+        DB::transaction(function () use ($car) {
+            $car->images()->delete();
+            $car->delete();
+        });
+
+        $this->deleteUnusedStoredCarImages($oldPaths);
 
         return redirect()->route('admin.cars.index')->with('success', 'Vehicle deleted.');
     }
@@ -167,6 +180,24 @@ class CarController extends Controller
                 'sort_order' => $index,
                 'is_primary' => $hasPrimary ? ! empty($img['is_primary']) : $index === 0,
             ]);
+        }
+    }
+
+    private function deleteUnusedStoredCarImages(array $paths): void
+    {
+        foreach (array_unique($paths) as $path) {
+            if (! is_string($path) || ! str_starts_with($path, '/storage/cars/') || str_contains($path, '..')) {
+                continue;
+            }
+
+            if (CarImage::where('path', $path)->exists()) {
+                continue;
+            }
+
+            $relative = ltrim(substr($path, strlen('/storage/')), '/');
+            if ($relative !== '' && Storage::disk('public')->exists($relative)) {
+                Storage::disk('public')->delete($relative);
+            }
         }
     }
 }

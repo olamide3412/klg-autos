@@ -34,11 +34,16 @@ watch(logoUrl, () => {
 
 const siteName = computed(() => page.props.site?.name || 'KLG Autos');
 
-const imgHeight = computed(() => ({
-    sm: 'h-9 max-w-[150px]',
-    md: 'h-11 sm:h-12 max-w-[190px]',
-    lg: 'h-16 max-w-[220px]',
-}[props.size] || 'h-11 sm:h-12 max-w-[190px]'));
+const circleSize = computed(() => {
+    if (props.compact) {
+        return 'h-9 w-9 p-1';
+    }
+    return ({
+        sm: 'h-10 w-10 p-1',
+        md: 'h-12 w-12 sm:h-14 sm:w-14 p-1.5',
+        lg: 'h-20 w-20 p-2',
+    }[props.size] || 'h-12 w-12 sm:h-14 sm:w-14 p-1.5');
+});
 
 const textSize = computed(() => ({
     sm: 'text-lg',
@@ -48,13 +53,23 @@ const textSize = computed(() => ({
 </script>
 
 <template>
-    <img
-        v-if="logoUrl && !imgError && !compact"
-        :src="logoUrl"
-        :alt="siteName"
-        @error="imgError = true"
-        :class="[imgHeight, 'w-auto shrink-0 object-contain']"
-    />
+    <span
+        v-if="logoUrl && !imgError"
+        :class="[
+            circleSize,
+            'inline-flex items-center justify-center rounded-full bg-white overflow-hidden shrink-0 transition-transform',
+            variant === 'light'
+                ? 'ring-2 ring-gold-500/45 shadow-md'
+                : 'ring-1 ring-slate-200/90 shadow-sm',
+        ]"
+    >
+        <img
+            :src="logoUrl"
+            :alt="siteName"
+            @error="imgError = true"
+            class="h-full w-full object-contain rounded-full"
+        />
+    </span>
     <span
         v-else
         :class="[textSize, 'inline-flex items-center gap-1.5 font-display font-black tracking-tight leading-none select-none']"

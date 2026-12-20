@@ -596,4 +596,104 @@ class KlgAutosFeatureTest extends TestCase
                 ->where('site.logo_light_url', $logoLightUrl)
             );
     }
+
+    public function test_car_image_cleanup_deletes_removed_and_deleted_car_photos_safely(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::create([
+            'name' => 'Car Cleanup Admin',
+            'email' => 'carcleanup@klgautos.com',
+            'password' => Hash::make('secret123'),
+            'role' => RoleEnums::Administrator->value,
+        ]);
+
+        $make = Make::create(['name' => 'Honda']);
+        $model = CarModel::create(['make_id' => $make->id, 'name' => 'Accord']);
+
+        $url1 = $this->actingAs($admin)
+            ->postJson('/admin/upload-image', [
+                'image' => UploadedFile::fake()->image('front.jpg', 1200, 800),
+                'folder' => 'cars',
+            ])
+            ->assertStatus(200)
+            ->json('url');
+
+        $url2 = $this->actingAs($admin)
+            ->postJson('/admin/upload-image', [
+                'image' => UploadedFile::fake()->image('rear.jpg', 1200, 800),
+                'folder' => 'cars',
+            ])
+            ->assertStatus(200)
+            ->json('url');
+
+        $disk1 = ltrim(substr($url1, strlen('/storage/')), '/');
+        $disk2 = ltrim(substr($url2, strlen('/storage/')), '/');
+
+        Storage::disk('public')->assertExists($disk1);
+        Storage::disk('public')->assertExists($disk2);
+
+        $basePayload = [
+            'make_id' => $make->id,
+            'car_model_id' => $model->id,
+            'title' => '2021 Honda Accord Sport',
+            'year' => 2021,
+            'price' => 24000000,
+            'condition' => 'foreign_used',
+            'status' => 'available',
+        ];
+
+        $this->actingAs($admin)
+            ->post('/admin/cars', [
+                ...$basePayload,
+                'images' => [
+                    ['path' => $url1, 'alt' => 'Front', 'is_primary' => true],
+                    ['path' => $url2, 'alt' => 'Rear', 'is_primary' => false],
+                ],
+            ])
+            ->assertRedirect(route('admin.cars.index'));
+
+        $car1 = Car::firstOrFail();
+
+        // Update car 1 removing image 2 → image 2 should be deleted from disk, image 1 kept
+        $this->actingAs($admin)
+            ->put("/admin/cars/{$car1->id}", [
+                ...$basePayload,
+                'images' => [
+                    ['path' => $url1, 'alt' => 'Front', 'is_primary' => true],
+                ],
+            ])
+            ->assertRedirect(route('admin.cars.index'));
+
+        Storage::disk('public')->assertExists($disk1);
+        Storage::disk('public')->assertMissing($disk2);
+
+        // Create car 2 sharing image 1
+        $this->actingAs($admin)
+            ->post('/admin/cars', [
+                ...$basePayload,
+                'title' => '2022 Honda Accord Touring',
+                'year' => 2022,
+                'images' => [
+                    ['path' => $url1, 'alt' => 'Shared Front', 'is_primary' => true],
+                ],
+            ])
+            ->assertRedirect(route('admin.cars.index'));
+
+        $car2 = Car::where('id', '!=', $car1->id)->firstOrFail();
+
+        // Deleting car 1 must NOT delete shared image 1
+        $this->actingAs($admin)
+            ->delete("/admin/cars/{$car1->id}")
+            ->assertRedirect(route('admin.cars.index'));
+
+        Storage::disk('public')->assertExists($disk1);
+
+        // Deleting car 2 removes the last reference → image 1 must be deleted
+        $this->actingAs($admin)
+            ->delete("/admin/cars/{$car2->id}")
+            ->assertRedirect(route('admin.cars.index'));
+
+        Storage::disk('public')->assertMissing($disk1);
+    }
 }

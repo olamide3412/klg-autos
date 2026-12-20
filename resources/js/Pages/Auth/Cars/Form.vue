@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import CarPhotoUploader from '@/Components/Forms/CarPhotoUploader.vue';
 import { useToast } from 'vue-toastification';
 
 const toast = useToast();
@@ -17,7 +18,6 @@ const isEdit = computed(() => Boolean(props.car));
 const newFeature = ref('');
 const uploadingImages = ref(false);
 const uploadingModel = ref(false);
-const dragIndex = ref(null);
 
 const form = useForm({
     make_id: props.car?.make_id || '',
@@ -69,60 +69,6 @@ const removeFeature = (idx) => {
     form.features.splice(idx, 1);
 };
 
-const handleImageUpload = async (event) => {
-    const files = Array.from(event.target.files || []);
-    if (!files.length) return;
-    uploadingImages.value = true;
-    try {
-        for (const file of files) {
-            const fd = new FormData();
-            fd.append('image', file);
-            fd.append('folder', 'cars');
-            const { data } = await axios.post('/admin/upload-image', fd, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-            form.images.push({
-                path: data.url,
-                alt: form.title || '',
-                is_primary: form.images.length === 0,
-            });
-        }
-        toast.success(`${files.length} image(s) uploaded.`);
-    } catch (e) {
-        toast.error(e.response?.data?.message || 'Image upload failed.');
-    } finally {
-        uploadingImages.value = false;
-        event.target.value = '';
-    }
-};
-
-const setPrimary = (idx) => {
-    form.images.forEach((img, i) => { img.is_primary = i === idx; });
-};
-
-const removeImage = (idx) => {
-    const wasPrimary = form.images[idx]?.is_primary;
-    form.images.splice(idx, 1);
-    if (wasPrimary && form.images.length > 0) {
-        form.images[0].is_primary = true;
-    }
-};
-
-const onDragStart = (idx) => { dragIndex.value = idx; };
-const onDrop = (targetIdx) => {
-    if (dragIndex.value === null || dragIndex.value === targetIdx) return;
-    const [moved] = form.images.splice(dragIndex.value, 1);
-    form.images.splice(targetIdx, 0, moved);
-    dragIndex.value = null;
-};
-
-const moveImage = (idx, direction) => {
-    const target = idx + direction;
-    if (target < 0 || target >= form.images.length) return;
-    const [moved] = form.images.splice(idx, 1);
-    form.images.splice(target, 0, moved);
-};
-
 const handleModelUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -148,6 +94,10 @@ const handleModelUpload = async (event) => {
 };
 
 const submit = () => {
+    if (uploadingImages.value || uploadingModel.value) {
+        toast.info('Please wait for uploads to finish before saving.');
+        return;
+    }
     if (isEdit.value) {
         form.put(`/admin/cars/${props.car.id}`);
     } else {
@@ -312,83 +262,12 @@ const submit = () => {
                 </div>
             </div>
 
-            <!-- Photos (drag to reorder + primary) -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2">
-                    <div>
-                        <h2 class="font-display font-bold text-navy-900">Photos</h2>
-                        <p class="text-xs text-slate-500">Auto-compressed to WebP. Reorder with drag or arrows; click Star to set primary.</p>
-                    </div>
-                    <label class="btn-secondary text-xs py-2 px-3.5 cursor-pointer shrink-0">
-                        <font-awesome-icon :icon="['fas', uploadingImages ? 'spinner' : 'cloud-arrow-up']" :class="{ 'animate-spin': uploadingImages }" />
-                        <span>{{ uploadingImages ? 'Uploading...' : 'Upload Photos' }}</span>
-                        <input type="file" multiple accept="image/*" class="hidden" @change="handleImageUpload" :disabled="uploadingImages" />
-                    </label>
-                </div>
-
-                <div v-if="form.images.length" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div
-                        v-for="(img, idx) in form.images"
-                        :key="img.path + idx"
-                        draggable="true"
-                        @dragstart="onDragStart(idx)"
-                        @dragover.prevent
-                        @drop="onDrop(idx)"
-                        :class="[
-                            'relative group rounded-xl overflow-hidden border-2 bg-slate-100 aspect-[4/3] cursor-move',
-                            img.is_primary ? 'border-gold-500 ring-2 ring-gold-500/30' : 'border-slate-200',
-                        ]"
-                    >
-                        <img :src="img.path" alt="Car photo" class="h-full w-full object-cover" />
-                        <span v-if="img.is_primary" class="absolute top-1.5 left-1.5 rounded bg-gold-500 text-navy-900 px-1.5 py-0.5 text-[10px] font-bold">
-                            PRIMARY
-                        </span>
-                        <div class="absolute top-1.5 right-1.5 flex gap-1">
-                            <button
-                                type="button"
-                                @click="setPrimary(idx)"
-                                title="Set as primary"
-                                class="h-6 w-6 rounded bg-navy-900/80 text-gold-400 hover:bg-navy-900 text-[10px] flex items-center justify-center"
-                            >
-                                <font-awesome-icon :icon="['fas', 'star']" />
-                            </button>
-                            <button
-                                type="button"
-                                @click="removeImage(idx)"
-                                title="Remove"
-                                class="h-6 w-6 rounded bg-red-600/90 text-white hover:bg-red-700 text-[10px] flex items-center justify-center"
-                            >
-                                <font-awesome-icon :icon="['fas', 'trash']" />
-                            </button>
-                        </div>
-                        <div v-if="form.images.length > 1" class="absolute bottom-1.5 left-1.5 flex gap-1">
-                            <button
-                                type="button"
-                                :disabled="idx === 0"
-                                @click="moveImage(idx, -1)"
-                                title="Move earlier"
-                                aria-label="Move photo left"
-                                class="h-6 w-6 rounded bg-navy-900/80 text-white hover:bg-navy-900 disabled:opacity-35 text-[10px] flex items-center justify-center"
-                            >
-                                <font-awesome-icon :icon="['fas', 'chevron-left']" />
-                            </button>
-                            <button
-                                type="button"
-                                :disabled="idx === form.images.length - 1"
-                                @click="moveImage(idx, 1)"
-                                title="Move later"
-                                aria-label="Move photo right"
-                                class="h-6 w-6 rounded bg-navy-900/80 text-white hover:bg-navy-900 disabled:opacity-35 text-[10px] flex items-center justify-center"
-                            >
-                                <font-awesome-icon :icon="['fas', 'chevron-right']" />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <p v-else class="text-sm text-slate-500 py-4 text-center border border-dashed border-slate-300 rounded-xl">
-                    No photos uploaded yet.
-                </p>
-            </div>
+            <!-- Photos (drag to reorder + primary + client/server compression) -->
+            <CarPhotoUploader
+                v-model="form.images"
+                :car-title="form.title"
+                @uploading-change="uploadingImages = $event"
+            />
 
             <!-- Optional 3D Model (.glb) -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
@@ -418,9 +297,9 @@ const submit = () => {
 
             <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
                 <Link href="/admin/cars" class="btn-secondary w-full sm:w-auto">Cancel</Link>
-                <button type="submit" :disabled="form.processing" class="btn-gold px-8 w-full sm:w-auto">
-                    <font-awesome-icon v-if="form.processing" :icon="['fas', 'spinner']" class="animate-spin" />
-                    <span>{{ isEdit ? 'Save Changes' : 'Create Vehicle' }}</span>
+                <button type="submit" :disabled="form.processing || uploadingImages || uploadingModel" class="btn-gold px-8 w-full sm:w-auto">
+                    <font-awesome-icon v-if="form.processing || uploadingImages || uploadingModel" :icon="['fas', 'spinner']" class="animate-spin" />
+                    <span>{{ uploadingImages ? 'Waiting for photos…' : uploadingModel ? 'Uploading 3D model…' : (isEdit ? 'Save Changes' : 'Create Vehicle') }}</span>
                 </button>
             </div>
         </form>

@@ -377,13 +377,22 @@ onUnmounted(() => {
             <!-- Preview Content when Image Exists -->
             <div v-if="displayUrl && !imgFailed" :class="['flex items-center justify-center h-36', (variant === 'logo' || variant === 'favicon') ? 'pt-7 pb-1' : '']">
                 <!-- Logo Preview -->
-                <img
+                <div
                     v-if="variant === 'logo'"
-                    :src="displayUrl"
-                    :alt="label"
-                    @error="imgFailed = true"
-                    class="max-h-20 w-auto max-w-[230px] object-contain transition-transform duration-200 group-hover:scale-[1.03]"
-                />
+                    :class="[
+                        'h-24 w-24 rounded-full bg-white p-2 flex items-center justify-center overflow-hidden transition-transform duration-200 group-hover:scale-[1.04]',
+                        surface === 'dark'
+                            ? 'ring-2 ring-gold-500/50 shadow-lg'
+                            : 'ring-1 ring-slate-200 shadow-sm',
+                    ]"
+                >
+                    <img
+                        :src="displayUrl"
+                        :alt="label"
+                        @error="imgFailed = true"
+                        class="h-full w-full object-contain rounded-full"
+                    />
+                </div>
 
                 <!-- Favicon + Browser Tab Mockup -->
                 <div v-else-if="variant === 'favicon'" class="flex flex-wrap items-center justify-center gap-4">
